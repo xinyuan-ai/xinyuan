@@ -375,18 +375,6 @@ export const frRedesign: RedesignOverlay = {
         'S’applique aux nouvelles discussions. Utilisez le sélecteur de modèle dans le compositeur pour changer à chaud la discussion active.',
       mainAppliedMessage: model => `Les nouvelles discussions utiliseront ${model}.`
     },
-    billing: {
-      errors: {
-        remoteSpendingReconnect: (who: string) =>
-          `${who} Reconnectez-vous depuis Paramètres -> Machines pour réautoriser cet appareil.`,
-        sessionRevoked: {
-          message: 'Votre session a été déconnectée. Reconnectez-vous depuis Paramètres → Machines.'
-        },
-        transport: {
-          message: 'La requête de facturation a échoué avant d’atteindre Xinyuan.'
-        }
-      }
-    },
     toolsets: {
       terminalBackend: {
         unavailableMessage: backend =>

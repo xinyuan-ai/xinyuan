@@ -301,11 +301,6 @@ export const ruRedesign: RedesignOverlay = {
         }
       }
     },
-    billing: {
-      keepGoingOnCredits: {
-        description: 'Тратить кредиты, когда включённый объём закончится. Выключено: агент ждёт сброса.'
-      }
-    },
     providers: {
       localEndpoint: {
         description:

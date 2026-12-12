@@ -324,18 +324,6 @@ export const esRedesign: RedesignOverlay = {
       appliesDesc: 'Se aplica a chats nuevos. Usa el selector de modelo en el compositor para cambiar el chat activo.',
       mainAppliedMessage: model => `Los chats nuevos usarán ${model}.`
     },
-    billing: {
-      errors: {
-        remoteSpendingReconnect: (who: string) =>
-          `${who} Vuelve a conectarte desde Configuración -> Máquinas para autorizar de nuevo este dispositivo.`,
-        sessionRevoked: {
-          message: 'Se cerró tu sesión. Vuelve a iniciar sesión desde Configuración → Máquinas.'
-        },
-        transport: {
-          message: 'La solicitud de facturación falló antes de llegar a la máquina.'
-        }
-      }
-    },
     vault: {
       otpHint:
         'La “clave de configuración” que muestra el sitio al activar la 2FA. Si la guardas, el agente genera los códigos por sí mismo.'

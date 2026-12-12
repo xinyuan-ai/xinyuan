@@ -342,18 +342,6 @@ export const deRedesign: RedesignOverlay = {
         'Gilt für neue Chats. Verwenden Sie die Modellauswahl im Composer, um im aktiven Chat schnell zu wechseln.',
       mainAppliedMessage: model => `Neue Chats verwenden ${model}.`
     },
-    billing: {
-      errors: {
-        remoteSpendingReconnect: (who: string) =>
-          `${who} Verbinden Sie sich unter Einstellungen -> Rechner erneut, um dieses Gerät neu zu autorisieren.`,
-        sessionRevoked: {
-          message: 'Ihre Session wurde abgemeldet. Melden Sie sich unter Einstellungen → Rechner erneut an.'
-        },
-        transport: {
-          message: 'Die Abrechnungsanfrage ist fehlgeschlagen, bevor sie Xinyuan erreicht hat.'
-        }
-      }
-    },
     vault: {
       otpHint:
         'Der „Einrichtungsschlüssel", den die Seite beim Aktivieren von 2FA anzeigt. Ist er gespeichert, erzeugt der Agent die Codes selbst.'

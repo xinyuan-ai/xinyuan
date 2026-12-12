@@ -1788,9 +1788,7 @@ export const zhOverrides = {
     },
     backup: {
       unavailableHere:
-        '此智能体不可用：它的设置保存在远程配置中，而不是其机器上的设置文件，而备份和迁移需要复制该文件。',
-      routinesPaused: (count, agent) =>
-        `${count} 个定时任务已暂停状态迁移到 ${agent}，因此它们目前仍只在此处运行。准备好后，请在“定时任务”页面中转移：先在此处暂停，再在那边恢复。`
+        '此智能体不可用：它的设置保存在远程配置中，而不是其机器上的设置文件，而备份和迁移需要复制该文件。'
     },
     toolsets: {
       loadingConfig: '正在加载配置',

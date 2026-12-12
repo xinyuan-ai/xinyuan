@@ -214,12 +214,7 @@ export const enRedesign: RedesignOverlay = {
     },
     backup: {
       backupHelp:
-        'One file with everything: every agent, settings, memory, skills, routines, chat history and keys. Keep it private.',
-      replaces: ['Memory', 'Persona', 'Skills', 'Conversations', 'Routines', 'Settings', 'API keys and logins'],
-      gatewayDown: agent =>
-        `The files arrived, but ${agent} did not start again, so its bots and routines are not running. Restart it from the Hermes Cloud portal, or run \`hermes gateway start\` on it.`,
-      routinesPaused: (count, agent) =>
-        `${count} ${count === 1 ? 'routine' : 'routines'} came over paused on ${agent}, so each still runs only here. When you're ready, move them on the Routines page: pause here, resume there.`
+        'One file with everything: every agent, settings, memory, skills, routines, chat history and keys. Keep it private.'
     },
     vault: {
       otpHint:
@@ -392,17 +387,6 @@ export const enRedesign: RedesignOverlay = {
       },
       appliesDesc: 'Applies to new chats. Use the model picker in the composer to hot-swap the active chat.',
       mainAppliedMessage: model => `New chats will use ${model}.`
-    },
-    billing: {
-      errors: {
-        remoteSpendingReconnect: who => `${who} Reconnect from Settings → Machines to re-authorize this device.`,
-        sessionRevoked: {
-          message: 'Your session was logged out. Sign in again from Settings → Machines.'
-        },
-        transport: {
-          message: 'Billing request failed before reaching Xinyuan.'
-        }
-      }
     },
     toolsets: {
       browserRealProfile: {

@@ -45,10 +45,9 @@ test('runBillingRecovery deep-links a third-party provider to its billing page',
   expect(openExternalLink).toHaveBeenCalledWith('https://openrouter.ai/settings/credits')
 })
 
-test('runBillingRecovery falls back to in-app settings when a provider has no URL', () => {
+test('runBillingRecovery opens nothing when a provider has no URL (no in-app billing page)', () => {
   runBillingRecovery(makeBlock({ billing_url: null, provider: 'custom' }))
   expect(openExternalLink).not.toHaveBeenCalled()
-  expect($billingSettingsRequest.get()).toBe(1)
 })
 
 test('runBillingRecovery with no billing URL opens nothing', () => {

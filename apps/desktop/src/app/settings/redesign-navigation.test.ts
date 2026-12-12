@@ -67,7 +67,6 @@ it('highlights exactly the category containing the active child', () => {
 it('keeps primary settings compact and exposes every advanced route within the three-level rail', () => {
   const result = redesignSettingsNavigation([
     group('providers', [group('pview:accounts'), group('pview:keys')]),
-    group('billing', [group('billing:plans')]),
     group('usage'),
     group('config:appearance'),
     group('notifications'),
@@ -82,7 +81,6 @@ it('keeps primary settings compact and exposes every advanced route within the t
   ])
 
   expect(result.map(item => item.id)).toEqual([
-    'billing',
     'usage',
     'config:appearance',
     'notifications',
@@ -117,17 +115,15 @@ it('preserves classic navigation and subpage headings while simplifying redesign
 })
 
 it('names destinations per the redesign while keeping advanced subpage headings', () => {
-  const billing = group('billing', undefined, true)
+  const usage = group('usage', undefined, true)
 
-  const presentation = settingsNavigationPresentation([billing], true, 'billing', undefined, {
-    billing: 'Account & Plan'
+  const presentation = settingsNavigationPresentation([usage], true, 'usage', undefined, {
+    usage: 'Usage & Plan'
   })
 
-  expect(presentation.groups[0].label).toBe('Account & Plan')
-  expect(presentation.headerGroup?.label).toBe('Account & Plan')
-  expect(settingsNavigationPresentation([billing], false, 'billing', undefined, { billing: 'x' }).headerGroup).toBe(
-    billing
-  )
+  expect(presentation.groups[0].label).toBe('Usage & Plan')
+  expect(presentation.headerGroup?.label).toBe('Usage & Plan')
+  expect(settingsNavigationPresentation([usage], false, 'usage', undefined, { usage: 'x' }).headerGroup).toBe(usage)
 
   const speaking = group('speaking', undefined, true)
   const voice = group('config:voice', [speaking], true)
@@ -138,10 +134,10 @@ it('names destinations per the redesign while keeping advanced subpage headings'
   expect(presentation2.groups.find(item => item.id === 'config:advanced')?.active).toBe(true)
 })
 
-it('lands Account & Plan on the billing overview without a lone sub-page row or breadcrumb', () => {
-  const overview = group('bview:overview', undefined, true)
-  const billing = group('billing', [overview], true)
-  const presentation = settingsNavigationPresentation([billing], true, 'billing', undefined)
+it('lands Machines on its connection page without a lone sub-page row or breadcrumb', () => {
+  const connection = group('gateway:connection', undefined, true)
+  const gateway = group('gateway', [connection], true)
+  const presentation = settingsNavigationPresentation([gateway], true, 'gateway', 'connection')
   expect(presentation.groups[0].children).toBeUndefined()
   expect(presentation.headerChild).toBeUndefined()
 })

@@ -83,8 +83,6 @@ const REDESIGN_KEEPS: Record<string, string> = {
     'settings.gateway.incompleteToken',
     'settings.gateway.incompleteTokenTest',
     'settings.gateway.signedOutMessage',
-    'settings.billing.errors.sessionRevoked.title',
-    'settings.billing.errors.sessionRevoked.message',
     'profiles.remoteOverride.tokenPlaceholder',
     'install.connectExistingDesc',
     'install.tokenTitle',
@@ -144,8 +142,7 @@ const REDESIGN_KEEPS: Record<string, string> = {
     'settings.gateway.webappOauthPaste.placeholder',
     'messaging.relayLink.title',
     'messaging.relayLink.managed',
-    'messaging.relayLink.managedNote',
-    'settings.backup.gatewayDown'
+    'messaging.relayLink.managedNote'
   ),
   // A routine HAS a schedule; "cron" names the expression syntax its input accepts.
   ...keep(

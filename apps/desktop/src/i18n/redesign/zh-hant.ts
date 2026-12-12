@@ -311,17 +311,6 @@ export const zhHantRedesign: RedesignOverlay = {
       },
       appliesDesc: '套用至新對話。可在輸入框的模型選擇器中臨時切換目前對話。'
     },
-    billing: {
-      errors: {
-        remoteSpendingReconnect: who => `${who} 請從「設定 → 機器」重新連線以重新授權此裝置。`,
-        sessionRevoked: {
-          message: '你的工作階段已登出。請從「設定 → 機器」重新登入。'
-        },
-        transport: {
-          message: '帳單請求在到達 Xinyuan 前失敗。'
-        }
-      }
-    },
     toolsets: {
       browserRealProfile: {
         description:

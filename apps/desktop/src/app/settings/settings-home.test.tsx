@@ -98,7 +98,6 @@ describe('the full-page Settings home (HADESK-440)', () => {
 
     const rows = [...home().querySelectorAll('.global-settings-link-row')].map(row => row.textContent)
     expect(rows).toEqual([
-      `${labels.billing}${copy.rows.billing}`,
       `${labels.usage}${copy.rows.usage}`,
       `${labels.sessions}${copy.rows.sessions}`,
       `Providers & Keys${copy.rows.providers}`,
@@ -144,7 +143,6 @@ describe('the full-page Settings home (HADESK-440)', () => {
   })
 
   it.each([
-    ['Account & Plan', 'billing'],
     ['Usage', 'usage'],
     ['Chats & History', 'sessions'],
     ['Appearance', 'config:appearance'],

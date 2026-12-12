@@ -552,7 +552,6 @@ describe('OAuth onboarding', () => {
 
   it('a Nous sign-in shows its account and what moved on the confirm screen, not in a dialog after it', async () => {
     const { startProviderOAuth } = await import('./onboarding')
-    const { $freeTierSignIn } = await import('./free-tier-sign-in')
     const { setOnboardingSurfaceActive } = await import('./onboarding-presence')
     const handoff: AppHandoffStatus = { lines: ['Your apps moved to someone@example.com: linear.'], state: 'claimed' }
 
@@ -583,7 +582,6 @@ describe('OAuth onboarding', () => {
 
     expect($desktopOnboarding.get().flow).toMatchObject({ signedIn: { email: 'someone@example.com', handoff } })
     setOnboardingSurfaceActive('onboarding', false)
-    expect($freeTierSignIn.get()).toEqual({ status: 'closed' })
   })
 
   it('clears stale readiness errors after OAuth succeeds and model confirmation is shown', async () => {
