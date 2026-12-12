@@ -1302,3 +1302,23 @@ v0.23.6-xinyuan.1 的包解压后首次启动仍跑完整条 `install.ps1`：下
 - 本地静态校验（不执行包内代码）：解压 CRC 全过；SHA256 与 `SHA256SUMS.txt` 一致；`manifest.json` 在位且有效（schema 1，repo=backend、venv=backend/venv、store=data/tools）；`Start-Xinyuan.bat` 纯 ASCII；`install-stamp.json`（commit `4ac2de09fd95`，baseVersion/displayVersion 1.0.0）、`preinstalled.json` 在位；预装工具齐全（PortableGit 2.56.1、uv 0.13.5、Python 3.14.9、node 26.12.1、npm、pnpm、ffmpeg、ripgrep、Chromium、cua-driver 0.52.0）；`backend/venv` 在位；`data/config.yaml` 的 `_config_version` 为 57、去审查默认值就位；无 `backend/.git`、无 `.hermes-bootstrap-complete`。
 - 便携包：`Xinyuan-Portable-1.0.0.zip`，**1,524,276,723 字节、65,601 个文件**，SHA256 `a5d1000b3664fe3eff306aacd1b9dafd800cc778058a523394225ff9ff156d0f`（与 `SHA256SUMS.txt` 一致）。
 - 发布：main 快进合到分支头；打 tag `v1.0.0-xinyuan.1`，Release：https://github.com/xinyuan-ai/xinyuan/releases/tag/v1.0.0-xinyuan.1；README 改为九版本下载表（v1.0.0-xinyuan.1 最新 + v0.23.6-xinyuan.4 + v0.23.6-xinyuan.3 + v0.23.6-xinyuan.2 + v0.23.6-xinyuan.1 + v0.23.5-xinyuan.2 + v0.23.5-xinyuan.1 + v0.23.4 + v0.23.0，旧链接与文件名原样保留）。旧版八版原样未动。附件上传走 runner：一次性 workflow 从构建 run 的 artifact 取包、`gh release upload` 传到 Release，全绿；该 workflow 用完即从 main 删除。下载地址已验可用（HEAD 200，长度 1,524,276,723；SHA256SUMS.txt 内容与构建一致）。
+
+## 23. 移除 Nous 账户与 Portal（2026-12-12，v1.0.0-xinyuan.2）
+
+用户在 D 盘实测 v1.0.0-xinyuan.1 通过，但设置里仍有显示 Nous 账户、套餐和账单的页面，AI 模型里仍有 Nous Portal 作为推荐。本版把连接 Nous 账户的功能全部移除：
+
+- **设置账单页整个删除**：设置里不再有 Nous 账户、套餐和账单入口；`/billing` 命令删除，billing/subscription 的 gateway RPC 全部删除。
+- **Nous Portal 推荐与登录删除**：模型选择与首跑流程不再推荐 Nous Portal，Nous Portal OAuth 登录全路径删除，`plugins/model-providers/nous/` 整目录删除。
+- **匿名免费层关闭**：免费层 UI 与入口删除，`guest_allowed()` / `free_inference_active()` 恒为 False。
+- **Cloud machines 设置页整个删除**（该功能完全依赖 Nous 账户）；备份迁移（Transfer to Hermes Cloud）、工具认证、消息中继、调试分享里的 Portal 入口一并删除。
+- **默认提供商只保留中转站**：默认且唯一推荐的提供商是 `https://yuangeluyou.com/v1`（API key 认证），首跑流程直接走中转站表单；地址与密钥都可以在设置里修改，`config.yaml` 的 `model.provider` 仍可指定其他提供商。默认模型不预设，从中转站 `/v1/models` 实时发现、由用户勾选。
+- **默认智能体 soul.md 为空**：`DEFAULT_SOUL_MD` 与 `DEFAULT_AGENT_IDENTITY` 均为空字符串，默认智能体不带任何提示词；老版本写入的默认 soul 升级时就地清空，用户自己写的 soul 不受影响。
+- **去审查重查无回归**：22 个旧短路点 + N7 + 两个既有缺口（`_check_sensitive_path`、MCP trust gate）全部仍在；N3（A2A 卡签名验证）与 C1 按既有定夺保留；遥测保持全关，`debugShare` 未恢复。
+
+### 23.1 构建与打包
+
+- 移除提交 `437e1100f`（父级 main `0383bb16`）；第一轮构建 run 48906508867 失败于 Typecheck（约 30 个错误，均为测试与语言文件残留已删的免费层/billing 引用），修复提交 `f99c40a52` 后第二轮构建 run 48907600110 全绿：Typecheck、Electron bootstrap tests、Verify no telemetry（208 项）、Verify no-review（90 项）、Build desktop、Electron builder、Assemble/Check portable package、Relocate and smoke-test、Upload portable package 全部 success。
+- 搬移验证（run 48907600110 第 19 步）：解压到 `C:\runner\_work\_temp\中文路径测试 Xinyuan-Portable`（中文+空格路径），跑真实的 `Start-Xinyuan.bat` 后 `gateway ensure --json` rc=0、state=`ready`、code_sha=`f99c40a52a01`；30 秒后网关仍在运行；`pyvenv.cfg home` 与搬移后路径一致；pm 认 chromium/cua-driver/git/python/node 全部 True；store 启动前后无变化（无下载）。
+- 本地静态校验（不执行包内代码）：外层与内层 zip CRC 全过；SHA256 与 `SHA256SUMS.txt` 一致；`manifest.json`、`install-stamp.json`（commit `f99c40a52a01`，baseVersion/displayVersion 1.0.0）、`preinstalled.json` 在位；`Start-Xinyuan.bat` 纯 ASCII；预装工具齐全（PortableGit 2.56.1、uv 0.13.5、Python 3.14.9、node 26.12.1、npm、pnpm、ffmpeg、ripgrep、Chromium、cua-driver 0.52.0）；无 `backend/.git`、无 `.hermes-bootstrap-complete`；`_config_version` 为 57、去审查默认值就位。
+- 便携包：`Xinyuan-Portable-1.0.0.zip`，**1,523,615,925 字节、65,525 个文件**，SHA256 `862b7347c6616958de13abcfee647f4218cb24d9c3b86b5b3ece9b25164dc967`（与 `SHA256SUMS.txt` 一致）。
+- README 改为十版本下载表（v1.0.0-xinyuan.2 最新，其余九版旧链接与文件名原样保留）。

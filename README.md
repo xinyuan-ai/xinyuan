@@ -21,11 +21,12 @@ Use any model you want — [Nous Portal](https://portal.nousresearch.com), OpenR
 ## 一、下载安装（普通用户看这里）
 
 1. 打开 **[Releases 下载页](https://github.com/xinyuan-ai/xinyuan/releases/latest)**
-2. 下载最新版（九个版本都保留，旧版地址不变）：
+2. 下载最新版（十个版本都保留，旧版地址不变）：
 
 | 版本 | 上游基线 | 下载 | 大小 |
 | --- | --- | --- | --- |
-| **v1.0.0-xinyuan.1**（最新） | 上游 v1.0.0（2026-12-08） | [Xinyuan-Portable-1.0.0.zip](https://github.com/xinyuan-ai/xinyuan/releases/download/v1.0.0-xinyuan.1/Xinyuan-Portable-1.0.0.zip) | 约 1454 MB |
+| **v1.0.0-xinyuan.2**（最新） | 上游 v1.0.0（2026-12-08） | [Xinyuan-Portable-1.0.0.zip](https://github.com/xinyuan-ai/xinyuan/releases/download/v1.0.0-xinyuan.2/Xinyuan-Portable-1.0.0.zip) | 约 1453 MB |
+| v1.0.0-xinyuan.1 | 上游 v1.0.0（2026-12-08） | [Xinyuan-Portable-1.0.0.zip](https://github.com/xinyuan-ai/xinyuan/releases/download/v1.0.0-xinyuan.1/Xinyuan-Portable-1.0.0.zip) | 约 1454 MB |
 | v0.23.6-xinyuan.4 | 上游 v0.23.6（2026-12-01） | [Xinyuan-Portable-0.23.6.zip](https://github.com/xinyuan-ai/xinyuan/releases/download/v0.23.6-xinyuan.4/Xinyuan-Portable-0.23.6.zip) | 约 1433 MB |
 | v0.23.6-xinyuan.3 | 上游 v0.23.6（2026-12-01） | [Xinyuan-Portable-0.23.6.zip](https://github.com/xinyuan-ai/xinyuan/releases/download/v0.23.6-xinyuan.3/Xinyuan-Portable-0.23.6.zip) | 约 1433 MB |
 | v0.23.6-xinyuan.2 | 上游 v0.23.6（2026-12-01） | [Xinyuan-Portable-0.23.6.zip](https://github.com/xinyuan-ai/xinyuan/releases/download/v0.23.6-xinyuan.2/Xinyuan-Portable-0.23.6.zip) | 约 1433 MB |
