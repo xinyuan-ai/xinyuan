@@ -21,24 +21,14 @@ import { restOfLongPollGap } from '@/lib/long-poll'
 import { isProviderSetupErrorMessage } from '@/lib/provider-setup-errors'
 import { evaluateRuntimeReadiness, type RuntimeReadinessResult } from '@/lib/runtime-readiness'
 import { readKey, writeKey } from '@/lib/storage'
-import {
-  $freeTierStatus,
-  ackFreeTierNotice,
-  freeTierReadyPending,
-  refreshFreeTierStatus,
-  setFreeTierRoute
-} from '@/store/free-tier'
-import { followHandoff, handoffStillMoving } from '@/store/free-tier-sign-in'
 import { $gatewayBootGeneration } from '@/store/live-sync'
 import { $localModelsEnabled } from '@/store/local-models-flag'
 import { setMainModelAssignment } from '@/store/model-assignment'
 import { dismissNotification, notify, notifyError } from '@/store/notifications'
-import { $setupGuidePhase } from '@/store/onboarding-phase'
 import { afterOnboardingSurfaceClear, onboardingSurfaceOpen } from '@/store/onboarding-presence'
 import { captureOnboardingScope, type OnboardingScope } from '@/store/onboarding-scope'
 import { requestRoute } from '@/store/recovery-requests'
 import { setModelPickerOpen } from '@/store/session'
-import { $setupGuideOnboarding } from '@/store/shell-policy'
 import type { AppHandoffStatus, OAuthPollResponse, OAuthProvider, OAuthStartResponse } from '@/types/hermes'
 
 type PkceStart = Extract<OAuthStartResponse, { flow: 'pkce' }>
@@ -626,32 +616,6 @@ async function completeWithModelConfirm(
     signedIn
   })
 
-  void followSignedInMove(signedIn, generation, ctx.scope)
-}
-
-// Keep the confirm screen's line about the moving apps current until the move settles or the screen goes.
-async function followSignedInMove(signedIn: OnboardingSignedIn | undefined, generation: number, scope?: ProfileScope) {
-  const moving = signedIn?.handoff
-
-  if (!signedIn || !moving || !handoffStillMoving(moving)) {
-    return
-  }
-
-  const shown = () => {
-    const { flow } = $desktopOnboarding.get()
-
-    return generation === flowGeneration && flow.status === 'confirming_model' ? flow : null
-  }
-
-  const publish = (handoff: AppHandoffStatus) => {
-    const flow = shown()
-
-    if (flow) {
-      setFlow({ ...flow, signedIn: { email: signedIn.email, handoff } })
-    }
-  }
-
-  await followHandoff(moving, () => shown() !== null, publish, scope)
 }
 
 function providerResolutionFailure(reason: null | string) {
@@ -934,7 +898,6 @@ export async function refreshOnboarding(ctx: OnboardingContext, stillWanted?: ()
 
   if (runtime.ready) {
     completeDesktopOnboarding()
-    await applyFreeTierIntro(ctx, runtime)
     ctx.onCompleted?.()
 
     return true
@@ -989,40 +952,6 @@ export async function refreshOnboarding(ctx: OnboardingContext, stillWanted?: ()
   await refreshProviders()
 
   return false
-}
-
-/**
- * Ask the backend whether the one-time free-tier introduction is still owed,
- * and if so which shape it takes. Pull-based on purpose: the flag lives on the
- * identity, so a second window (or a reinstall against the same home) shows the
- * intro exactly once between them.
- *
- * The runtime check's route flag picks the shape. When the free tier is the
- * route inference runs on, the overlay stays up on a ready screen — this is
- * their first launch and they have nothing else. When a provider of their own
- * carries inference, the overlay is not warranted: the composer strip (keyed on
- * the same notice flag) offers the free models without interrupting.
- */
-async function applyFreeTierIntro(ctx: OnboardingContext, runtime: RuntimeReadinessResult) {
-  setFreeTierRoute(runtime.freeTier)
-  await refreshFreeTierStatus(ctx.requestGateway)
-
-  // Setup itself introduces the model. Completed/skipped guides must not reopen a second welcome overlay.
-  afterOnboardingSurfaceClear(() => {
-    if (
-      (!$setupGuideOnboarding.get() || !['done', 'skipped'].includes($setupGuidePhase.get())) &&
-      freeTierReadyPending($freeTierStatus.get(), runtime.freeTier ?? null)
-    ) {
-      patch({ freeTierReady: true })
-    }
-  })
-}
-
-/** "Begin" / "Sign in instead" / "Other providers" all consume the notice — the
- *  user has seen it. Returns whether the backend recorded it: on a failed write
- *  the ready screen stays up, because the flag it is keyed on is still pending. */
-export async function ackFreeTierIntro(ctx: OnboardingContext): Promise<boolean> {
-  return ackFreeTierNotice(ctx.requestGateway)
 }
 
 /** Take the ready screen down. Separate from the ack because the overlay plays

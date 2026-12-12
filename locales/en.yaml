@@ -1027,6 +1027,7 @@ gateway:
     config_load_failed: "❌ Could not load config: {error}"
 
   topup:
+    removed: "Top-ups are managed with your own provider (the Xinyuan relay) — there is no in-chat billing page anymore."
     billing_usage: "Usage: /billing [topup|upgrade]"
     upgrade_link: "Change your plan on the portal: {url}"
     billing_unreachable: "Could not reach the billing service — check your connection, then retry."

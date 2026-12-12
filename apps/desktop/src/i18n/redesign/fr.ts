@@ -27,14 +27,14 @@ export const frRedesign: RedesignOverlay = {
     },
     dialog: {
       disconnectBody:
-        'Ce compte sera déconnecté pour tous les agents utilisant le même compte Nous, pas seulement pour cet agent. Vous pourrez le reconnecter à tout moment.',
+        'Ce compte sera déconnecté pour tous les agents utilisant le même compte, pas seulement pour cet agent. Vous pourrez le reconnecter à tout moment.',
       appSwitch: (name: string) => `L’agent peut utiliser ${name}`,
-      nousLine: 'Les applications Nous suivent votre compte, pas l’agent.',
+      nousLine: 'Les applications connectées suivent votre compte, pas l’agent.',
       rulesSignIn: 'Connectez-vous pour modifier ce que l’agent peut faire ici.'
     },
     accounts: {
       removeBody:
-        'Ce compte connecté sera retiré pour tous les agents utilisant le même compte Nous, pas seulement pour cet agent. Vos autres comptes restent connectés.'
+        'Ce compte connecté sera retiré pour tous les agents utilisant le même compte, pas seulement pour cet agent. Vos autres comptes restent connectés.'
     },
     tools: {
       summaryTitle: (name: string) => `Ce que l’agent peut faire avec ${name}`,
@@ -880,9 +880,6 @@ export const frRedesign: RedesignOverlay = {
           body: provider =>
             `L’agent n’a pas pu se connecter à ${provider} pour cette conversation. Réessayez ; si l’échec persiste, vérifiez le fournisseur dans Paramètres.`
         },
-        free_tier_model_not_free: {
-          body: 'L’agent utilise le modèle gratuit pour le moment. Connectez-vous avec un compte Nous gratuit pour accéder à plus de modèles.'
-        },
         launch_credentials_unavailable: {
           body: 'Cette discussion a démarré avec une clé API qui a depuis été modifiée ou supprimée ; votre message n’a donc pas été envoyé. Une discussion ouverte ne passe jamais d’elle-même à une autre clé. Utilisez « Démarrer une nouvelle discussion » pour utiliser votre clé actuelle.'
         }
@@ -1038,16 +1035,6 @@ export const frRedesign: RedesignOverlay = {
   artifactPreview: {
     missingTitle: 'Élément indisponible',
     missingBody: 'Cet élément ne figure plus dans la bibliothèque.'
-  },
-  freeTier: {
-    unreachableBody:
-      'Xinyuan n’a pas pu joindre le service Nous pour terminer votre connexion. Vérifiez votre connexion Internet et réessayez. Votre discussion reste disponible.',
-    setupFailed: {
-      locked:
-        'Cette discussion ne peut pas continuer sans connexion. Connectez-vous ou créez un compte Nous gratuit pour poursuivre.'
-    },
-    busyBody: wait =>
-      `Xinyuan n’a pas pu terminer votre connexion car le service Nous est occupé. Réessayez dans ${wait}. Votre discussion reste disponible entre-temps.`
   },
   zones: {
     closeRunningBody:

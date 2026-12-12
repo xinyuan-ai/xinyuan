@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 import subprocess
 from typing import Dict, List, Optional
-from hermes_cli.auth_constants import DEFAULT_NOUS_PORTAL_URL
+from hermes_cli.auth_constants import _ANON_PORTAL_URL
 
 logger = logging.getLogger("hermes_cli.auth")
 
@@ -296,7 +296,7 @@ def _prompt_model_selection(
     _RESET = "\033[0m"
 
     menu_title = rows.menu_title(title)
-    _upgrade_url = (portal_url or DEFAULT_NOUS_PORTAL_URL).rstrip("/")
+    _upgrade_url = (portal_url or _ANON_PORTAL_URL).rstrip("/")
     n = len(ordered)
 
     # Try arrow-key menu first, fall back to number input.

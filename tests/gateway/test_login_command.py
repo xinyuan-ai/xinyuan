@@ -204,7 +204,7 @@ async def test_already_signed_in_starts_no_task(monkeypatch):
 async def test_a_refused_grant_gets_a_new_sign_in_code_in_the_dm(monkeypatch):
     """The copy after a refused refresh says "Use /login"; /login must then issue a code (#135518)."""
     from hermes_cli.auth import AuthError
-    from hermes_cli.auth_nous import _quarantine_nous_oauth_state
+    from hermes_cli.auth import _quarantine_nous_oauth_state
     state = {"auth_method": "oauth_device_code", "access_token": "dead-at", "refresh_token": "dead-rt"}
     _quarantine_nous_oauth_state(
         state, AuthError("Invalid refresh token", provider="nous", code="invalid_grant", relogin_required=True),

@@ -28,67 +28,29 @@ def no_policy(monkeypatch):
     monkeypatch.setattr(models_pricing, "nous_policy_allowed_ids", lambda **_k: None)
 
 class TestLoginNous:
+    """``hermes auth add nous`` no longer exists: the login entry point raises
+    ``nous_signin_removed`` and the provider is not in the registry, so no
+    model picker ever runs after a Nous login. The policy narrowing itself
+    (curated list filtered to the org's allowed ids) is covered by the
+    picker classes below, which do not log in."""
 
-    def _run(self, monkeypatch, tmp_path):
+    def test_login_raises_removed(self, monkeypatch, tmp_path):
         import hermes_cli.auth as auth_mod
-        from hermes_cli import auth_nous
-        import hermes_cli.nous_subscription as ns
 
-        seen: dict = {}
         monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-        monkeypatch.setattr(
-            auth_mod,
-            "_nous_device_code_login",
-            lambda **_k: {
-                "access_token": "tok",
-                "agent_key": "key",
-                "inference_base_url": "https://inference.example.com",
-                "portal_base_url": "https://portal.example.com",
-                "refresh_token": "r",
-                "token_expires_at": 9999999999,
-            },
-        )
-        monkeypatch.setattr(
-            auth_nous,
-            "_nous_device_code_login",
-            lambda **_k: {
-                "access_token": "tok",
-                "agent_key": "key",
-                "inference_base_url": "https://inference.example.com",
-                "portal_base_url": "https://portal.example.com",
-                "refresh_token": "r",
-                "token_expires_at": 9999999999,
-            },
-        )
-        monkeypatch.setattr(models_mod, "get_curated_nous_model_ids", lambda: list(CURATED))
-        monkeypatch.setattr(models_pricing, "get_pricing_for_provider", lambda _p: {})
-        monkeypatch.setattr(models_mod, "check_nous_free_tier", lambda **_k: None)
-        monkeypatch.setattr(
-            models_mod,
-            "union_with_portal_paid_recommendations",
-            lambda ids, pricing, _portal: (list(ids), pricing),
-        )
-        monkeypatch.setattr(ns, "prompt_enable_tool_gateway", lambda _c: None)
-
-        def _capture(model_ids, **kwargs):
-            seen["model_ids"] = list(model_ids)
-
-        monkeypatch.setattr(auth_mod, "_prompt_model_selection", _capture)
-
         args = argparse.Namespace(
             portal_url=None, inference_url=None, client_id=None, scope=None,
             no_browser=True, timeout=15.0, ca_bundle=None, insecure=False,
         )
-        auth_mod._login_nous(args, auth_mod.PROVIDER_REGISTRY["nous"])
-        return seen
+        with pytest.raises(auth_mod.AuthError) as excinfo:
+            auth_mod._login_nous(args, None)
+        assert excinfo.value.code == "nous_signin_removed"
 
-    def test_hidden_model_is_not_offered(self, monkeypatch, tmp_path, policy):
-        assert self._run(monkeypatch, tmp_path).get("model_ids") == ["vendor/allowed"]
+    def test_nous_is_not_in_the_provider_registry(self):
+        import hermes_cli.auth as auth_mod
 
-    def test_unrestricted_org_sees_the_full_curated_list(
-        self, monkeypatch, tmp_path, no_policy
-    ):
-        assert self._run(monkeypatch, tmp_path).get("model_ids") == CURATED
+        assert "nous" not in auth_mod.PROVIDER_REGISTRY
+
 
 class TestModelSwitchPicker:
     """The ``/model`` picker's nous branch (``list_authenticated_providers``)."""
@@ -203,12 +165,14 @@ class TestNousPrefetch:
 
 class TestPolicyNoticeIsShown:
 
-    def test_login_prints_it(self, monkeypatch, tmp_path, policy, capsys):
+    def test_notice_text_still_renders_without_login(self, monkeypatch):
+        """The notice used to print during Nous login; login is gone, but the
+        notice text itself is still produced by the (kept) account helper."""
         import hermes_cli.nous_account as account_mod
 
         monkeypatch.setattr(account_mod, "nous_policy_present", lambda: True)
-        TestLoginNous()._run(monkeypatch, tmp_path)
-        assert account_mod.nous_policy_notice(removed=True) in capsys.readouterr().out
+        assert account_mod.nous_policy_notice(removed=True)
+
 
 class TestAuxFallbackRespectsPolicy:
     """Steps 2-4 of the aux ladder are policy-blind: `resolve_aux_model` queries

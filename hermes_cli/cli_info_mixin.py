@@ -712,18 +712,11 @@ class CLIInfoMixin:
         return self._local_account_limit_lines(), nous_lines, nous_route, usage
 
     def _print_usage_account_blocks(self) -> bool:
-        """`/usage`'s account blocks: the active provider's limits, then the Nous section whenever Nous is
-        signed in (its own heading off a Nous route), then the `/billing topup` CTA on a Nous route only. True if
+        """`/usage`'s account blocks: the active provider's limits, then the provider usage lines. True if
         anything printed."""
-        lines, nous_lines, nous_route, usage = self._account_usage_view()
+        lines, nous_lines, _nous_route, _usage = self._account_usage_view()
         shown = self._print_account_limits(lines)
-        if not nous_route:
-            return self._print_account_limits(nous_lines) or shown
-        # The Nous route keeps main's two-bar balance block and its call to action.
-        if self._print_nous_balance(usage, nous_lines):
-            self._print_usage_cta()
-            return True
-        return shown
+        return self._print_account_limits(nous_lines) or shown
 
     def _agent_or_self(self, name: str):
         """Provider-ish attribute from the live agent, falling back to the CLI's own value."""

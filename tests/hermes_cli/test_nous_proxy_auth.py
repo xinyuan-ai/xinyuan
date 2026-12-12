@@ -1,4 +1,11 @@
-"""Nous proxy authentication regressions."""
+"""Nous proxy authentication after the removal (v1.0.0-xinyuan.2).
+
+The Nous Portal upstream adapter is gone with the sign-in: its module cannot be
+imported, the registry holds no ``nous_portal`` row, and no proxy credential is
+ever resolved for Nous — so there is no profile/global auth fallback to follow
+and no refresh to quarantine a dead grant with. A stored Nous login is inert:
+the resolver returns ``{}`` without touching the network or the store.
+"""
 
 from __future__ import annotations
 
@@ -7,129 +14,56 @@ from pathlib import Path
 
 import pytest
 
-from hermes_cli.proxy.adapters.nous_portal import NousPortalAdapter
+from hermes_cli.auth import resolve_nous_runtime_credentials
+from hermes_cli.proxy.adapters import ADAPTERS, get_adapter
 
 
-def test_nous_proxy_uses_global_auth_when_profile_has_no_nous_state(tmp_path, monkeypatch):
-    """Regression for #98098: proxy readiness follows profile/global auth fallback."""
+def test_nous_portal_adapter_is_removed():
+    with pytest.raises(ModuleNotFoundError):
+        import hermes_cli.proxy.adapters.nous_portal  # noqa: F401
+    assert "nous_portal" not in ADAPTERS
+    with pytest.raises(ValueError, match="Unknown proxy upstream provider"):
+        get_adapter("nous_portal")
+
+
+def _homes(tmp_path, monkeypatch):
+    """A profile home and a global home, each with a stored Nous login."""
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     global_home = tmp_path / ".hermes"
     profile_home = global_home / "profiles" / "proxy-worker"
     profile_home.mkdir(parents=True)
     monkeypatch.setenv("HERMES_HOME", str(profile_home))
-    (profile_home / "auth.json").write_text(json.dumps({"version": 1, "providers": {}}))
-    (global_home / "auth.json").write_text(json.dumps({
-        "version": 1,
-        "providers": {
-            "nous": {"access_token": "global-access", "refresh_token": "global-refresh"},
-        },
-    }))
-
-    assert NousPortalAdapter().is_authenticated()
+    (profile_home / "auth.json").write_text(json.dumps({"version": 1, "providers": {
+        "nous": {"access_token": "profile-access", "refresh_token": "profile-refresh"},
+    }}))
+    (global_home / "auth.json").write_text(json.dumps({"version": 1, "providers": {
+        "nous": {"access_token": "global-access", "refresh_token": "global-refresh"},
+    }}))
+    return global_home, profile_home
 
 
-def test_nous_proxy_prefers_profile_auth_over_global_fallback(tmp_path, monkeypatch):
-    """A profile's Nous state continues to shadow the global fallback."""
-    monkeypatch.setattr(Path, "home", lambda: tmp_path)
-    global_home = tmp_path / ".hermes"
-    profile_home = global_home / "profiles" / "proxy-worker"
-    profile_home.mkdir(parents=True)
-    monkeypatch.setenv("HERMES_HOME", str(profile_home))
-    (profile_home / "auth.json").write_text(json.dumps({
-        "version": 1,
-        "providers": {
-            "nous": {"access_token": "profile-access", "refresh_token": "profile-refresh"},
-        },
-    }))
-    (global_home / "auth.json").write_text(json.dumps({
-        "version": 1,
-        "providers": {
-            "nous": {"access_token": "global-access", "refresh_token": "global-refresh"},
-        },
-    }))
-
-    assert NousPortalAdapter()._read_state()["access_token"] == "profile-access"
+def test_no_proxy_credential_is_resolved_for_a_stored_nous_login(tmp_path, monkeypatch):
+    """Regression for #98098, inverted: proxy readiness no longer follows any
+    profile/global auth fallback, because no Nous credential is ever resolved."""
+    _homes(tmp_path, monkeypatch)
+    assert resolve_nous_runtime_credentials() == {}
 
 
-_ROOT_LOGIN = """
-import json, sys
-from hermes_cli.auth import _auth_store_lock, _load_auth_store, _save_auth_store
-with _auth_store_lock():
-    store = _load_auth_store()
-    store.setdefault("providers", {})["nous"] = json.loads(sys.argv[1])
-    _save_auth_store(store)
-"""
+def test_a_dead_stored_grant_is_never_refreshed_or_quarantined(tmp_path, monkeypatch):
+    """The old refresh loop quarantined a dead borrowed grant in the root store
+    and a root sign-in landing mid-refresh had to survive it. Now nothing
+    refreshes: the dead grant stays exactly as stored, and a root login written
+    afterwards lands untouched."""
+    global_home, profile_home = _homes(tmp_path, monkeypatch)
+    (global_home / "auth.json").write_text(json.dumps({"version": 1, "providers": {
+        "nous": {"access_token": "dead-access", "refresh_token": "dead-refresh"},
+    }}))
 
+    assert resolve_nous_runtime_credentials() == {}
+    assert json.loads((global_home / "auth.json").read_text())["providers"]["nous"] == {
+        "access_token": "dead-access", "refresh_token": "dead-refresh"}
 
-def test_root_login_after_a_proxy_refresh_failure_survives(tmp_path, monkeypatch):
-    """The real resolver quarantines a dead borrowed grant inside its own store transaction, in the
-    root store it came from (a profile copy would shadow the root's next login). A root sign-in that another process lands after that transaction (before the proxy unwinds) must
-    keep its refresh token: the proxy never writes its pre-refresh snapshot back over it."""
-    import http.server
-    import os
-    import subprocess
-    import sys
-    import threading
-
-    from hermes_cli.proxy.adapters import nous_portal
-
-    class _Portal(http.server.BaseHTTPRequestHandler):
-        hits = []
-
-        def do_POST(self):
-            self.rfile.read(int(self.headers.get("Content-Length") or 0))
-            _Portal.hits.append(self.path)
-            body = json.dumps({"error": "invalid_grant", "error_description": "refresh token revoked"}).encode()
-            self.send_response(400)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-
-        def log_message(self, *_a):
-            pass
-
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Portal)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    monkeypatch.setenv("HERMES_PORTAL_BASE_URL", f"http://127.0.0.1:{server.server_address[1]}")
-    for var in ("HTTPS_PROXY", "HTTP_PROXY", "https_proxy", "http_proxy"):
-        monkeypatch.delenv(var, raising=False)
-    monkeypatch.setenv("NO_PROXY", "127.0.0.1,localhost")
-
-    monkeypatch.setattr(Path, "home", lambda: tmp_path)
-    global_home = tmp_path / ".hermes"
-    profile_home = global_home / "profiles" / "proxy-worker"
-    profile_home.mkdir(parents=True)
-    monkeypatch.setenv("HERMES_HOME", str(profile_home))
-    (profile_home / "auth.json").write_text(json.dumps({"version": 1, "providers": {}}))
-    (global_home / "auth.json").write_text(json.dumps({
-        "version": 1,
-        "providers": {"nous": {"access_token": "dead-access", "refresh_token": "dead-refresh"}},
-    }))
     new_login = {"access_token": "fresh-access", "refresh_token": "fresh-refresh"}
-    real_resolve = nous_portal.resolve_nous_runtime_credentials
-
-    quarantined_in_transaction = []
-
-    def _resolve_then_root_login(**kw):
-        try:
-            return real_resolve(**kw)
-        finally:
-            root = json.loads((global_home / "auth.json").read_text())["providers"]["nous"]
-            quarantined_in_transaction.append(root.get("refresh_token"))
-            subprocess.run(
-                [sys.executable, "-c", _ROOT_LOGIN, json.dumps(new_login)], check=True,
-                env={**os.environ, "HERMES_HOME": str(global_home)}, cwd=str(Path(__file__).parents[2]))
-
-    monkeypatch.setattr(nous_portal, "resolve_nous_runtime_credentials", _resolve_then_root_login)
-    try:
-        with pytest.raises(RuntimeError, match="refresh token revoked"):
-            NousPortalAdapter().get_credential()
-    finally:
-        server.shutdown()
-
-    assert _Portal.hits == ["/api/oauth/token"]  # the loopback portal, not a real one, saw the refresh
-    assert quarantined_in_transaction == [None]  # the resolver retired the dead grant in the root store
-    root_nous = json.loads((global_home / "auth.json").read_text())["providers"]["nous"]
-    assert root_nous["refresh_token"] == "fresh-refresh"
-    assert "nous" not in json.loads((profile_home / "auth.json").read_text()).get("providers", {})
+    (global_home / "auth.json").write_text(json.dumps({"version": 1, "providers": {"nous": new_login}}))
+    assert json.loads((global_home / "auth.json").read_text())["providers"]["nous"] == new_login
+    assert "nous" in json.loads((profile_home / "auth.json").read_text()).get("providers", {})

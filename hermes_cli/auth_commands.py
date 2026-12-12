@@ -407,7 +407,7 @@ def _add_nous_oauth_credential(args, provider: str) -> PooledCredential:
     # (written by any previous login) makes `hermes --profile <name> auth add nous --type oauth`
     # a one-tap operation for multi-profile users.
     from hermes_cli.anon_auth import is_guest_state
-    from hermes_cli.auth_nous import nous_grant_expiring
+    from hermes_cli.auth import nous_grant_expiring
 
     # A shared grant about to expire renews nothing when imported, and an already-signed-in profile
     # running `hermes auth add nous` is renewing consent (e.g. for `cloud_agents:manage`), so both

@@ -749,7 +749,10 @@ def test_model_flow_custom_persists_selected_api_mode(monkeypatch):
     assert saved_env[key_env] == "test-key"
 
 
-def test_cmd_model_forwards_nous_login_tls_options(monkeypatch):
+def test_cmd_model_forwards_nous_login_tls_options(monkeypatch, capsys):
+    """``hermes model`` with Nous login options no longer logs in: the sign-in
+    is removed, so the flow prints the removal message and never calls the
+    login — whatever TLS options were passed."""
     monkeypatch.setattr(hermes_main, "_require_tty", lambda *a: None)
     monkeypatch.setattr(
         "hermes_cli.config.load_config",
@@ -766,14 +769,7 @@ def test_cmd_model_forwards_nous_login_tls_options(monkeypatch):
     captured = {}
 
     def _fake_login(login_args, provider_config):
-        captured["portal_url"] = login_args.portal_url
-        captured["inference_url"] = login_args.inference_url
-        captured["client_id"] = login_args.client_id
-        captured["scope"] = login_args.scope
-        captured["no_browser"] = login_args.no_browser
-        captured["timeout"] = login_args.timeout
-        captured["ca_bundle"] = login_args.ca_bundle
-        captured["insecure"] = login_args.insecure
+        captured["called"] = True
 
     monkeypatch.setattr("hermes_cli.auth._login_nous", _fake_login)
 
@@ -790,16 +786,8 @@ def test_cmd_model_forwards_nous_login_tls_options(monkeypatch):
         )
     )
 
-    assert captured == {
-        "portal_url": "https://portal.nousresearch.com",
-        "inference_url": "https://inference.nousresearch.com/v1",
-        "client_id": "hermes-local",
-        "scope": "openid profile",
-        "no_browser": True,
-        "timeout": 7.5,
-        "ca_bundle": "/tmp/local-ca.pem",
-        "insecure": True,
-    }
+    assert captured == {}
+    assert "Nous sign-in has been removed in this build" in capsys.readouterr().out
 
 
 # ---------------------------------------------------------------------------

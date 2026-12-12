@@ -8,7 +8,7 @@ work, an interactive fallback, its copy) belongs to the portal and changes witho
 Who opens the URL depends on the surface:
 
 * **desktop** (``HERMES_DESKTOP=1``): this process never opens anything. It publishes the challenge
-  (``free_tier.challenge`` global event, and ``free_tier.status``'s ``challenge`` field for a client
+  (the removed ``free_tier.challenge`` global event, and ``free_tier.status``'s ``challenge`` field for a client
   that connects later); the renderer hands it to the Electron main process, which loads it in a
   HIDDEN window and reveals that window only if the page asks for the human.
 * **terminal**: print the URL, and open the system browser when there is a graphical one to open.
@@ -50,7 +50,9 @@ from hermes_cli.auth_constants import AuthError, httpx
 logger = logging.getLogger("hermes_cli.auth")
 
 BROWSER_CAPABILITY = "browser-v1"
-CHALLENGE_EVENT = "free_tier.challenge"
+# v1.0.0-xinyuan.2: the ``free_tier.challenge`` event was removed with the free-tier RPC
+# methods, so challenges are no longer broadcast to desktop clients.
+CHALLENGE_EVENT = "free_tier.challenge"  # retained name only; _announce() no longer sends it
 
 # How long one exchange attempt waits for its challenge. The page normally clears in seconds; this
 # bounds the interactive case (a human solving a check) without parking a request for the ticket's
@@ -324,17 +326,9 @@ def _announce(challenge: BrowserChallenge) -> bool:
     """Broadcast to connected desktop clients. False when this process is not a gateway at all
     (``HERMES_DESKTOP`` is an env var, and a CLI the desktop spawned inherits it): importing the
     gateway here just to find nobody listening would also write an event frame to stdout."""
-    server = sys.modules.get("tui_gateway.server")
-    if server is None:
-        return False
-    try:
-        server._broadcast_global_event(CHALLENGE_EVENT, challenge.as_payload())
-    except (OSError, ValueError) as exc:
-        # The stdio channel re-raises host I/O errors (ENOSPC, a locale that can't encode the
-        # server's copy); the caller falls back to the terminal instead of losing the link.
-        logger.debug("%s not broadcast: %s", CHALLENGE_EVENT, exc)
-        return False
-    return True
+    # v1.0.0-xinyuan.2: the free-tier challenge event is removed, so there is no desktop
+    # surface to broadcast to; the caller falls back to the terminal presentation.
+    return False
 
 
 def _present_in_terminal(challenge: BrowserChallenge) -> None:
@@ -409,7 +403,7 @@ def wait_for_challenge(exc: AnonChallengeRequired) -> bool:
     Called under the profile's work lock. A caller that queued behind another finds the ticket
     already settled on its first status read and returns without presenting anything."""
     from hermes_cli.auth import _resolve_verify
-    from hermes_cli.auth_nous import _nous_http_client
+    from hermes_cli.auth import _nous_http_client
     if _gave_up_recently():
         return False
     challenge = exc.challenge

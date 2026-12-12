@@ -156,7 +156,6 @@ export const frOverrides = {
       showAllMatches: 'Afficher tous les résultats',
       segmentNoMatch: (segment: string) => `Aucun résultat dans ${segment} : tous les résultats sont affichés.`,
       freeTierNote: 'Les connexions restent sur cet ordinateur jusqu’à ce que vous vous connectiez.',
-      signInLine: 'Connectez-vous à Nous pour utiliser les applications gérées.',
       signIn: 'Se connecter',
       managedUnavailable: 'Les applications gérées ne sont pas encore disponibles pour ce compte.',
       writeFailed: 'Cette modification n’a pas été enregistrée.',
@@ -209,7 +208,7 @@ export const frOverrides = {
       appSwitch: (name: string) => `Xinyuan peut utiliser ${name}`,
       providedByPlugin: (plugin: string) => `Fourni par le plugin ${plugin}`,
       openPlugins: "Ouvrir l'onglet Plugins",
-      nousLine: 'Les applications Nous suivent votre compte, pas le profil.',
+      nousLine: 'Les applications connectées suivent votre compte, pas le profil.',
       rulesReadOnly: 'Les règles ne peuvent pas être modifiées pour le moment.',
       rulesAppOff: (name: string) => `Activez ${name} pour modifier ses outils.`,
       rulesSignIn: 'Connectez-vous pour modifier ce que Xinyuan peut faire ici.',
@@ -265,7 +264,7 @@ export const frOverrides = {
       remove: 'Supprimer',
       offTitle: (name: string) => `${name} est désactivé.`,
       offBody: "Activez-le avec l'interrupteur ci-dessus pour lire les outils qu'il apporte.",
-      signedOutTitle: 'Connectez-vous à Nous pour lire la liste des outils.',
+      signedOutTitle: 'Connectez-vous pour lire la liste des outils.',
       signedOutBody: 'Vos serveurs sur cet ordinateur ne sont pas affectés.',
       conflictTitle: "Quelqu'un a modifié cette règle pendant que vous l'éditiez.",
       conflictBody: (theyOff: number, theyOn: number) => {
@@ -578,7 +577,6 @@ export const frOverrides = {
     handoffLead: 'Poursuivez la discussion sur :',
     links: {
       github: 'Issues GitHub',
-      portal: 'Assistance du portail Nous',
       discord: 'Discord'
     }
   },
@@ -793,8 +791,6 @@ export const frOverrides = {
       vaultSources: 'Gestionnaires de mots de passe',
       appUpdates: 'Version et mises à jour',
       uninstall: 'Désinstaller',
-      billingOverview: "Vue d'ensemble",
-      billingPlans: 'Forfaits'
     },
     closeSettings: 'Fermer les paramètres',
     exportConfig: 'Exporter la configuration',
@@ -832,7 +828,6 @@ export const frOverrides = {
       backup: 'Sauvegarde et transfert',
       backupOnly: 'Sauvegarde',
       about: 'À propos',
-      billing: 'Facturation',
       notifications: 'Notifications',
       vault: 'Mots de passe et identifiants'
     },
@@ -1771,7 +1766,7 @@ export const frOverrides = {
       localAddHint:
         "La connexion locale est indisponible : la connexion gérée existe déjà (il ne peut y en avoir qu'une).",
       cloudAddHint:
-        "Astuce : connectez-vous à Hermes Cloud ci-dessus pour ajouter automatiquement vos machines — utilisez ce formulaire uniquement pour enregistrer manuellement l'URL d'une machine connue.",
+        "Utilisez ce formulaire uniquement pour enregistrer manuellement l'URL d'une machine connue.",
       save: 'Enregistrer la connexion',
       saving: 'Enregistrement…',
       cancel: 'Annuler',
@@ -1993,314 +1988,6 @@ export const frOverrides = {
     },
     model: frModelSettings,
     localModels: frLocalModels,
-    billing: {
-      perMonth: (amount: string) => `${amount}/mois`,
-      creditsPerMonth: (amount: string) => `${amount} crédits/mois`,
-      usageLabel: (label: string) => `Utilisation ${label}`,
-  freeTier: {
-        signIn: 'Se connecter',
-        title: 'Vous utilisez l’offre gratuite Nous',
-        message: 'Connectez-vous avec un compte Nous pour débloquer davantage de modèles et d’outils.',
-        caption:
-          'Fonctionne avec nous/welcome, connecteurs inclus. La connexion conserve vos connecteurs et ajoute les outils qui nécessitent un compte ainsi que tous les autres modèles.',
-        name: 'Nous · offre gratuite',
-        footnote:
-          'L’offre gratuite n’a ni solde ni rien à payer. Le paiement et l’utilisation apparaissent une fois connecté avec un compte Nous.',
-        plan: 'Offre gratuite',
-        model: 'Modèle',
-        connectors: 'Connecteurs',
-        included: 'Inclus'
-      },
-      amountValidation: {
-        reloadTo: 'Recharger jusqu’à',
-        greaterThanThreshold: 'Le montant de recharge doit être supérieur au seuil.',
-        decimal: (label: string) => `${label} : saisissez un montant en dollars avec au plus 2 décimales.`,
-        positive: (label: string) => `${label} : le montant doit être supérieur à 0 $.`,
-        minimum: (label: string, amount: string) => `${label} : le minimum est de ${amount}.`,
-        maximum: (label: string, amount: string) => `${label} : le maximum est de ${amount}.`
-      },
-      stepUp: {
-        openVerification: 'Ouvrir la page de vérification',
-        dismiss: 'Ignorer',
-        waiting: 'En attente du lien de vérification…',
-        verify: 'Vérifier pour continuer',
-        deniedTitle: 'La vérification n’a pas été approuvée',
-        deniedBody: 'La vérification s’est terminée sans autoriser les dépenses à distance pour ce terminal.',
-        successTitle: 'Vérification terminée',
-        successBody: 'Les dépenses à distance sont autorisées pour ce terminal.'
-      },
-      charge: {
-        added: (amount?: string) => (amount ? `${amount} $ ajoutés.` : 'Crédits ajoutés.'),
-        failedTitle: 'Échec du paiement',
-        unconfirmedTitle: 'Résultat du paiement non confirmé',
-        unconfirmedBody: (message: string) =>
-          `${message} Le résultat de votre dernier paiement n’est pas confirmé - vérifiez votre solde/historique avant de réessayer.`,
-        checkTitle: 'Impossible de vérifier le paiement',
-        checkBody: 'Impossible de vérifier le paiement.',
-        untrackedTitle: 'Le paiement n’a pas pu être suivi',
-        untrackedBody: 'Le service de facturation a accepté la demande mais n’a renvoyé aucun identifiant de paiement.',
-        timeoutTitle: 'Toujours en cours après 5 minutes',
-        timeoutBody: 'Le paiement peut encore aboutir. Consultez le portail avant de réessayer.',
-        authenticationRequired:
-          'Votre banque exige une vérification (3DS). Terminez-la sur le portail pour finaliser cet achat.',
-        expired: 'Votre carte a expiré. Mettez-la à jour sur le portail.',
-        declined: 'Votre carte a été refusée. Essayez une autre carte sur le portail.',
-        failedBody: (reason: string) => `Le paiement n’a pas abouti (${reason}).`
-      },
-      title: 'Facturation',
-      preview: 'aperçu',
-      summary: {
-        balance: 'Solde',
-        plan: 'Forfait',
-        autoRefill: 'Recharge auto'
-      },
-      sections: {
-        invoices: 'Factures',
-        plan: 'Forfait',
-        paymentAndCredits: 'Paiement et crédits',
-        usage: 'Limites du forfait'
-      },
-      usage: {
-        title: 'Limites du forfait'
-      },
-      buyCredits: {
-        customAmount: 'Montant de crédits personnalisé',
-        title: 'Acheter des crédits maintenant',
-        buyButton: 'Acheter',
-        processing: 'Traitement… vérification du règlement',
-        added: (amount: string) => `${amount} ajoutés. Actualisation du solde.`,
-        retry: 'Réessayer',
-        openPortal: 'Ouvrir le portail'
-      },
-      plan: {
-        title: 'Forfaits',
-        changePlan: 'Changer de forfait',
-        viewPlans: 'Voir les forfaits',
-        backAria: 'Retour à la facturation',
-        current: 'Forfait actuel',
-        scheduled: 'Planifié',
-        empty: 'Aucun forfait n’est disponible pour le moment.',
-        undo: 'Annuler',
-        undoing: 'Annulation…',
-        downgrade: 'Rétrograder',
-        confirmDowngrade: 'Confirmer la rétrogradation',
-        tryAgain: 'Réessayer',
-        checkingChange: 'Vérification de ce changement…',
-        cannotChange: 'Ce changement ne peut pas être effectué ici.',
-        alreadyOn: (name: string) => `Vous avez déjà le forfait ${name} — rien à changer.`,
-        notScheduleable: 'Ce changement ne peut pas être planifié ici.',
-        scheduling: 'Planification…',
-        cancel: 'Annuler',
-        effectScheduled: (targetName: string, effectiveAt: string, creditsDelta?: string) =>
-          `Passage à ${targetName} — effectif ${effectiveAt}. Aucun débit maintenant ; vous conservez votre forfait actuel jusque-là.${creditsDelta ? ` Variation des crédits mensuels : ${creditsDelta}.` : ''}`
-      },
-      keepGoingOnCredits: {
-        title: 'Continuer avec les crédits',
-        description:
-          'Utilise vos crédits quand l’usage inclus est épuisé. Désactivé : Xinyuan attend la réinitialisation.',
-        approveInBrowser:
-          "Approuvez Remote Spending dans votre navigateur pour modifier ce réglage. Il s'applique dès votre approbation.",
-        openAgain: 'Rouvrir',
-        cancel: 'Annuler',
-        approvedRetry: "Remote Spending est approuvé, mais la modification n'a pas été enregistrée.",
-        tryAgain: 'Réessayer'
-      },
-      autoReload: {
-        threshold: 'Seuil',
-        thresholdAria: 'Seuil de recharge automatique',
-        reloadTo: 'Recharger jusqu’à',
-        reloadToAria: 'Montant cible de la recharge automatique',
-        turnOffConfirm: 'Désactiver la recharge automatique ?',
-        turnOff: 'Désactiver',
-        disable: 'Désactiver',
-        updated: 'Recharge automatique mise à jour.',
-        turnedOff: 'Recharge automatique désactivée.',
-        manage: 'Gérer',
-        save: 'Enregistrer',
-        saving: 'Enregistrement…',
-        cancel: 'Annuler'
-      },
-      state: {
-        notice: {
-          loggedOut: {
-            title: 'Connectez votre compte Nous',
-            message:
-              'Connectez-vous avec votre compte Nous pour voir ici votre solde, votre offre et votre utilisation.',
-            action: 'Se connecter'
-          },
-          openPortal: 'Ouvrir le portail ↗',
-          noCard: {
-            title: 'Aucun moyen de paiement enregistré',
-            message:
-              'L’achat de crédits et la recharge automatique restent désactivés tant qu’aucune carte n’est enregistrée. Ajoutez-en une sur le portail.',
-            action: 'Ajouter une carte ↗'
-          }
-        },
-        paymentMethod: {
-          title: 'Moyen de paiement',
-          description: 'Gérez la carte utilisée pour les recharges et les renouvellements d’abonnement.',
-          addAction: 'Ajouter un moyen de paiement',
-          updateAction: 'Mettre à jour',
-          provenance: {
-            autoRefill: 'carte de recharge automatique',
-            customerDefault: 'carte client par défaut',
-            subPin: 'carte d’abonnement',
-            suffix: (label: string) => ` - ${label}`
-          }
-        },
-        buyCredits: {
-          description: 'Un débit unique sur votre carte, ajouté à votre solde dès aujourd’hui.'
-        },
-        autoRefill: {
-          title: 'Recharger quand le solde est bas',
-          genericDescription: 'Maintenez votre solde approvisionné lorsqu’il passe sous votre seuil.',
-          offPill: 'Désactivée',
-          enabledPill: 'Activée',
-          notAvailablePill: '—',
-          manageCaption: 'Gérez la recharge automatique depuis le portail.',
-          turnOnCaption: 'Activez la recharge automatique depuis le portail',
-          chargesDescription: (reloadTo: string, threshold: string) =>
-            `Débite automatiquement ${reloadTo} lorsque votre solde passe sous ${threshold}.`,
-          distinctCardCaption: (cardLabel: string) =>
-            `La recharge automatique débite ${cardLabel} — harmonisez sur le portail`,
-          distinctCardFallback: 'une autre carte',
-          reconcileAction: 'Harmoniser ↗'
-        },
-        usage: {
-          subscriptionCredits: {
-            title: 'Crédits d’abonnement',
-            barLabel: 'Crédits d’abonnement restants',
-            captionResets: (date: string) => `Réinitialisation ${date}`,
-            valueOf: (remaining: string, monthly: string) => `${remaining} sur ${monthly} restants`,
-            valueOver: (remaining: string, monthly: string, over: string) =>
-              `${remaining} sur ${monthly} restants · ${over} de dépassement`
-          },
-          topupCredits: {
-            title: 'Crédits rechargés',
-            caption: 'N’expirent pas'
-          },
-          monthlyCap: {
-            title: 'Plafond de dépenses mensuel',
-            barLabel: 'Plafond de dépenses mensuel utilisé',
-            captionDefault: 'Plafond par défaut',
-            captionSpending: 'Dépenses mensuelles à distance',
-            valueUsed: (spent: string, limit: string) => `${spent} sur ${limit} utilisés`
-          },
-          window: {
-            today: "Aujourd'hui",
-            week: 'Cette semaine',
-            month: 'Ce mois-ci',
-            topTier: 'Grands modèles (mensuel)',
-            barLabel: (title: string) => `${title} : usage inclus consommé`,
-            captionPaused: "En pause : échec du paiement de l'abonnement",
-            captionPausedOther: 'En pause : voir Facturation dans le Portail',
-            captionTopTierUsedUp: 'Quota mensuel épuisé, les crédits couvrent le reste',
-            captionTopTierUsedUpKeepGoingOff: 'Quota mensuel épuisé, les autres modèles inclus fonctionnent toujours',
-            captionResetsIn: (duration: string) => `Réinitialisation dans ${duration}`,
-            captionIncluded: 'Usage inclus',
-            valueUsed: (percent: string) => `${percent} utilisé`
-          }
-        },
-        planCard: {
-          freeTier: 'Gratuit',
-          chooseAction: 'Choisir ↗',
-          adjustPlanAction: 'Ajuster le forfait ↗',
-          unavailableCaption:
-            'Les détails de l’abonnement sont indisponibles ; vous pouvez toujours ouvrir le portail.',
-          downgradeCaption: (tierName: string, when: string) => `Passe à ${tierName} le ${when}.`,
-          cancellationCaption: (when: string) => `Résiliation le ${when}.`,
-          renewsCaption: (date: string) => `Renouvellement ${date}`,
-          noSubscriptionCaption: 'Aucun abonnement actif — les modèles payants consomment les crédits rechargés.'
-        }
-      },
-      errors: {
-        consentRequired: {
-          title: 'Confirmation de la carte requise',
-          message: 'Confirmez cette carte pour les débits du terminal dans le portail'
-        },
-        insufficientScope: {
-          title: 'Les dépenses à distance doivent être approuvées',
-          message:
-            'Cette action nécessite l’autorisation des dépenses à distance. Lancez une recharge pour l’autoriser, puis réessayez.'
-        },
-        remoteSpendingRevoked: {
-          title: 'Les dépenses à distance ont été arrêtées',
-          messageByAdmin: 'Un administrateur a arrêté les dépenses à distance pour ce terminal.',
-          messageBySelf: 'Vous avez arrêté les dépenses à distance pour ce terminal.'
-        },
-        remoteSpendingReconnect: (who: string) =>
-          `${who} Reconnectez-vous depuis Paramètres -> Gateway pour réautoriser cet appareil.`,
-        sessionRevoked: {
-          title: 'Session déconnectée',
-          message: 'Votre session a été déconnectée. Reconnectez-vous depuis Paramètres → Gateway.'
-        },
-        cliBillingDisabled: {
-          title: 'Les dépenses à distance sont désactivées',
-          message:
-            'Les dépenses à distance sont désactivées pour ce compte — un administrateur de facturation peut les activer depuis la page Xinyuan Agent du portail.'
-        },
-        roleRequired: {
-          title: 'Rôle administrateur requis',
-          message:
-            'L’ajout de fonds nécessite un administrateur ou propriétaire de l’organisation. Demandez à un administrateur, ou gérez-le sur le portail.'
-        },
-        idempotencyConflict: {
-          title: 'Lancez une nouvelle recharge',
-          message: '🔴 Cette clé de paiement a déjà été utilisée pour un autre montant. Lancez une nouvelle recharge.'
-        },
-        noPaymentMethod: {
-          title: 'Aucune carte enregistrée',
-          message:
-            '💳 Aucune carte enregistrée pour les débits du terminal. Configurez-en une sur le portail ' +
-            '(les achats ponctuels de crédits n’enregistrent pas de carte réutilisable).'
-        },
-        orgAccessDenied: {
-          title: 'Accès à l’organisation refusé',
-          message: 'Ce jeton n’est lié à aucune organisation que vous pouvez gérer'
-        },
-        monthlyCapExceeded: {
-          title: 'Plafond de dépenses mensuel atteint',
-          messageReached: '🔴 Plafond de dépenses mensuel atteint.',
-          messageHeadroom: (remaining: string) =>
-            `🔴 Plafond de dépenses mensuel atteint — marge restante : ${remaining} $.`
-        },
-        rateLimited: {
-          title: 'Trop de paiements pour le moment',
-          message: (mins: number) =>
-            mins > 0
-              ? `🟡 Trop de paiements pour le moment (réessayez dans ~${mins} min). Il ne s’agit pas d’un échec de paiement.`
-              : '🟡 Trop de paiements pour le moment. Il ne s’agit pas d’un échec de paiement.'
-        },
-        stripeUnavailable: {
-          title: 'Stripe rencontre des difficultés',
-          message: (mins: number) =>
-            mins > 0
-              ? `Stripe rencontre des difficultés — réessayez dans ~${mins} min`
-              : 'Stripe rencontre des difficultés — réessayez sous peu'
-        },
-        upgradeCapExceeded: {
-          title: 'Limite quotidienne de changements de forfait atteinte',
-          message: 'Limite quotidienne de changements de forfait atteinte — réessayez demain'
-        },
-        endpointUnavailable: {
-          title: 'Point de terminaison de facturation indisponible',
-          message:
-            'Le point de terminaison de facturation a renvoyé une réponse non JSON (il n’est peut-être pas disponible sur ce déploiement).'
-        },
-        timeout: {
-          title: 'Délai de la requête de facturation dépassé',
-          message: 'Délai de la requête de facturation dépassé.'
-        },
-        transport: {
-          title: 'Échec de la connexion de facturation',
-          message: 'La requête de facturation a échoué avant d’atteindre le gateway.'
-        },
-        default: {
-          title: 'Échec de la requête de facturation',
-          message: 'La requête de facturation a échoué.'
-        }
-      }
-    },
     providers: {
       connectAccount: 'Connecter un compte',
       haveApiKey: 'Vous avez une clé API ?',
@@ -2402,16 +2089,6 @@ export const frOverrides = {
       activeBackend: 'Actif',
       activeBackendHint: "Il s'agit de votre backend actif",
       useBackend: 'Utiliser ce backend',
-      nousIncluded: 'Inclus avec un abonnement Nous — connectez-vous au portail Nous pour activer.',
-      nousAuthNeededTitle: 'Se connecter au portail Nous',
-      nousAuthNeededMessage: provider =>
-        `${provider} est enregistré mais ne s'activera pas tant que vous ne vous serez pas connecté au portail Nous.`,
-      nousAuthSignIn: 'Se connecter',
-      nousAuthDoneTitle: 'Portail Nous connecté',
-      nousAuthDoneMessage: "Vos backends d'abonnement sont maintenant actifs.",
-      nousAuthFailed: "La connexion au portail Nous n'a pas été terminée",
-      nousAuthFailedMessage: 'Réessayez.',
-      nousAuthTryAgain: 'Réessayer',
       noApiKeyRequired: 'Aucune clé API requise.',
       postSetupHint: step =>
         `Ce backend nécessite une installation unique (${step}). S'exécute sur cette machine — peut prendre quelques minutes.`,
@@ -2511,11 +2188,11 @@ export const frOverrides = {
   },
   skills: {
     inventoryScopeHint:
-      'Les installations concernent l’agent et l’ordinateur sélectionnés. L’activation des outils et les réglages propres à chaque agent se gèrent dans ses paramètres. Les comptes de connecteurs hébergés sont partagés par les agents utilisant le même compte Nous.',
+      'Les installations concernent l’agent et l’ordinateur sélectionnés. L’activation des outils et les réglages propres à chaque agent se gèrent dans ses paramètres. Les comptes de connecteurs hébergés sont partagés par les agents utilisant le même gateway.',
     agentScopeHint:
       'Les modifications s’appliquent uniquement à cet agent. Les conversations existantes conservent leurs outils actuels.',
     toolSecretsHint:
-      'Clés API, points de terminaison et fournisseurs utilisés par cet agent. Les connexions aux fournisseurs peuvent être partagées entre agents ; les comptes de connecteurs hébergés sont partagés par les agents utilisant le même compte Nous.',
+      'Clés API, points de terminaison et fournisseurs utilisés par cet agent. Les connexions aux fournisseurs peuvent être partagées entre agents ; les comptes de connecteurs hébergés sont partagés par les agents utilisant le même gateway.',
     openAgentSettings: 'Paramètres du profil',
     openToolLibrary: 'Parcourir la bibliothèque d’outils',
     remotePluginHint:
@@ -3159,8 +2836,6 @@ export const frOverrides = {
       qrAlt: (platform: string) => `Code QR du bot ${platform} partagé`,
       managed: 'Géré par Team Gateway',
       managedNote: (platform: string) => `Team Gateway assure la messagerie sur cette instance : le gateway désactive donc la connexion directe ${platform} à chaque démarrage. Pour l’utiliser en plus du relais, définissez GATEWAY_RELAY_ALLOW_DIRECT_PLATFORMS=true dans l’environnement du gateway (une connexion directe empêche l’instance de descendre à zéro et peut livrer les messages deux fois).`,
-      managedIntro: 'Les comptes de cet agent se lient depuis Nous Portal.',
-      openPortal: 'Lier des comptes dans Nous Portal',
       noNewAccount: (platform: string) =>
         `Le code n’est plus actif et aucun nouveau compte n’est apparu. Si votre compte ${platform} n’est pas listé, obtenez un nouveau code et réessayez.`
     },
@@ -4589,78 +4264,6 @@ export const frOverrides = {
     projectsDiscovery:
       'Là où vos agents travaillent sur cet ordinateur, et les dossiers que Xinyuan examine pour trouver des projets.'
   },
-  freeTier: {
-    providerRowTitle: 'Nous · offre gratuite',
-    providerRowPitch: 'Connectez-vous avec un compte Nous pour débloquer davantage de modèles et outils.',
-    readyTitle: 'Xinyuan est prêt.',
-    readyCaption: 'Gratuit · connecteurs inclus',
-    begin: 'Commencer',
-    signInInstead: 'Se connecter plutôt avec un compte Nous',
-    otherProviders: 'Autres fournisseurs',
-    stripTitle: "L'inférence Nous gratuite et les connecteurs sont maintenant disponibles.",
-    stripBody: 'Ouvrez le sélecteur de modèle pour les essayer ou connectez-vous avec un compte Nous.',
-    openModelPicker: 'Ouvrir le sélecteur de modèle',
-    dismiss: 'Fermer',
-    providerName: 'Nous',
-    statusLabel: model => `Nous · ${model}`,
-    signIn: 'Se connecter',
-    signInHeading: 'Connectez-vous avec un compte Nous pour débloquer davantage de modèles et outils.',
-    settingUp: "Configuration de l'inférence gratuite…",
-    finishInBrowser: 'Terminez dans votre navigateur',
-    doNotShare: 'Ne partagez pas ce code.',
-    openPageAgain: 'Rouvrir la page',
-    waiting: 'En attente de la connexion…',
-    finishingHeading: 'Finalisation de la connexion…',
-    finishingBody: 'Autorisation accordée dans le navigateur. Récupération des jetons de votre compte.',
-    signedInAsLabel: 'Connecté en tant que',
-    signedIn: 'Connecté.',
-    completedBody: "Votre compte donne maintenant accès à l'inférence et aux outils.",
-    reconnect: 'Reconnecter',
-    openConnectors: 'Ouvrir les connecteurs',
-    defaultModel: 'Modèle par défaut',
-    change: 'Modifier',
-    done: 'Terminé',
-    notNow: 'Pas maintenant',
-    tryAgain: 'Réessayer',
-    didNotComplete: "La connexion n'a pas abouti",
-    timedOutHeading: 'Délai de connexion dépassé',
-    timedOutBody: "Le code n'a pas été utilisé à temps. Vous restez sur l'offre gratuite.",
-    errorBody: "La connexion n'a pas abouti ; relancez-la.",
-    busyHeading: 'Presque terminé',
-    busyBody: wait =>
-      `Xinyuan n'a pas pu terminer votre connexion car le service Nous est occupé. Réessayez dans ${wait}. Votre session reste disponible entre-temps.`,
-    unreachableBody:
-      "Xinyuan n'a pas pu joindre le service Nous pour terminer votre connexion. Vérifiez votre connexion Internet et réessayez. Votre session reste disponible.",
-    alreadySignedInHeading: 'Déjà connecté.',
-    alreadySignedInBody: 'Cette installation Xinyuan est déjà connectée à un compte Nous.',
-    offer: {
-      heading: 'Continuez avec Xinyuan',
-      body: 'Vous utilisez le quota gratuit. Si vous continuez à utiliser Xinyuan, vous allez commencer à atteindre des limites. Connectez-vous avec un compte Nous gratuit pour obtenir un quota plus important.',
-      signIn: 'Se connecter',
-      notNow: 'Pas maintenant'
-    },
-    setupFailed: {
-      gateClosed:
-        'Cette version de Xinyuan ne peut pas démarrer sans compte Nous. Connectez-vous ou créez-en un gratuitement en une minute.',
-      paused:
-        "L'utilisation de Xinyuan sans connexion est momentanément suspendue. Xinyuan continuera à vérifier. La connexion est gratuite et vous permet de continuer immédiatement.",
-      rateLimited: wait =>
-        `Beaucoup de personnes démarrent en ce moment ; Xinyuan réessaiera dans ${wait}. La connexion est gratuite et évite l'attente.`,
-      unreachable:
-        "Xinyuan n'a pas pu joindre le service Nous. Vérifiez votre connexion Internet, puis appuyez sur Réessayer. Vous pouvez aussi connecter un autre fournisseur.",
-      serverError:
-        'Le service Nous a rencontré un problème. Réessayez dans un instant ou connectez un autre fournisseur.',
-      powRequired:
-        "Le serveur Nous a demandé une preuve de travail qui n'est pas encore gérée par votre Agent. Connectez-vous ou créez un compte Nous gratuit pour continuer.",
-      locked:
-        'Cette session ne peut pas continuer sans connexion. Connectez-vous ou créez un compte Nous gratuit pour poursuivre.',
-      generic:
-        "Xinyuan n'a pas pu configurer l'accès gratuit sans connexion. Connectez-vous gratuitement ou choisissez un autre fournisseur.",
-      signInBelow: 'La connexion est gratuite. Choisissez Nous ci-dessous.',
-      tryAgain: 'Réessayer',
-      retrying: 'Nouvelle tentative…'
-    }
-  },
   modelPicker: {
     title: 'Changer de modèle',
     current: 'actuel :',
@@ -5272,37 +4875,9 @@ export const frOverrides = {
           title: 'Votre disque est plein',
           body: "Xinyuan n'a pas pu enregistrer cette conversation. Libérez de l'espace, puis réessayez."
         },
-        free_tier_disabled: {
-          title: 'Connectez-vous pour continuer',
-          body: 'Connectez-vous avec un compte Nous gratuit pour continuer.'
-        },
-        free_tier_rate_limited: {
-          title: 'Quota gratuit épuisé',
-          body: 'Connectez-vous ou inscrivez-vous sur Nous Portal pour continuer, ou connectez un autre fournisseur.'
-        },
-        free_tier_at_capacity: {
-          title: 'Offre gratuite très sollicitée',
-          body: 'Connectez-vous gratuitement pour éviter la file, ou réessayez un peu plus tard.'
-        },
-        free_tier_model_not_free: {
-          title: 'Ce modèle nécessite une connexion',
-          body: 'Xinyuan utilise le modèle gratuit pour le moment. Connectez-vous avec un compte Nous gratuit pour accéder à plus de modèles.'
-        },
-        free_tier_route: {
-          title: 'Modèle gratuit injoignable',
-          body: 'Connectez-vous avec un compte Nous gratuit ou vérifiez le paramètre NOUS_INFERENCE_BASE_URL.'
-        },
-        free_tier_outage: {
-          title: 'Modèle gratuit en difficulté',
-          body: 'Renvoyez votre message dans une minute.'
-        },
-        free_tier_refused: {
-          title: 'Connectez-vous pour continuer',
-          body: 'La connexion avec un compte Nous est gratuite.'
-        },
         usage_window: {
           title: 'Usage inclus épuisé',
-          body: 'L’usage inclus de votre forfait est épuisé jusqu’à la réinitialisation. Ajoutez des crédits dans /billing topup pour continuer.'
+          body: 'L’usage inclus de votre forfait est épuisé jusqu’à la réinitialisation. Ajoutez des crédits auprès de votre fournisseur pour continuer.'
         }
       },
       errorAuthKinds: {
@@ -5350,7 +4925,6 @@ export const frOverrides = {
       errorOpenHermesFolderFailed: "Impossible d'ouvrir le dossier Xinyuan",
       errorUpdateApiKey: 'Mettre à jour la clé API',
       errorSignInAgain: provider => `Se reconnecter à ${provider}`,
-      errorSignInFreeTier: 'Se connecter ou s’inscrire sur Nous Portal',
       errorOauthExpired: provider =>
         `Votre connexion à ${provider} a expiré ou a été révoquée. Reconnectez-vous pour continuer la conversation.`,
       errorOpenLogs: 'Ouvrir les journaux',

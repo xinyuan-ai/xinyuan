@@ -87,11 +87,11 @@ export const esOnboarding: TranslationOverrides['onboarding'] = {
   qwenOAuthDiscontinued:
     'El inicio de sesión OAuth de Qwen se ha discontinuado. Ejecuta este comando en una terminal, elige un proveedor de Qwen con clave de API y luego vuelve y elige "Ya inicié sesión":',
   signedIn: 'Ya inicié sesión',
+  signedInAsLabel: 'Sesión iniciada como',
   deviceCodeOpened: provider => `Abrimos ${provider} en tu navegador. Introduce este código allí:`,
   reopenVerification: 'Volver a abrir página de verificación',
   copy: 'Copiar',
   defaultModel: 'Modelo predeterminado',
-  freeTier: 'Nivel gratis',
   pro: 'Pro',
   free: 'Gratis',
   price: (input, output) => `${input} entrada / ${output} salida por Mtok`,

@@ -1,0 +1,5 @@
+name: xinyuan-provider
+kind: model-provider
+version: 1.0.0
+description: Xinyuan relay (yuangeluyou.com/v1)
+author: Xinyuan

@@ -22,47 +22,23 @@ def nas(monkeypatch, tmp_path):
     return install_portal(monkeypatch, tmp_path)
 
 
-def test_first_hosted_action_creates_one_connectors_only_guest(nas, monkeypatch):
-    from tools.connectors.gateway import client
-    from tools.connectors.gateway.config import connectors_available
-    from tools.connectors.tool import manage_connections
-    from tools.managed_tool_gateway import read_nous_access_token
+def test_first_hosted_action_creates_no_guest(nas, monkeypatch):
+    """No guest is ever minted, so the connectors surface is not available on a
+    fresh home: the first hosted action creates nothing and touches no network."""
+    from tools.connectors.gateway.config import connectors_available, ensure_guest_identity
+    from hermes_cli.auth import get_nous_auth_status_local, resolve_nous_runtime_credentials
 
-    bearers = []
-
-    class Gateway:
-        """Reads the bearer the way the real gateway client does on every request."""
-
-        def __init__(self, **_):
-            pass
-
-        def list_connectors(self, *, timeout=None):
-            bearers.append(read_nous_access_token())
-            return [{"connector": "gmail", "enabled": True, "connected": False}]
-
-    monkeypatch.setattr(client, "ConnectorClient", Gateway)
-    assert connectors_available()
+    assert not connectors_available()
+    assert ensure_guest_identity() is None
     assert nas.creates() == 0
+    assert nas.calls == []
+    assert nas.token_requests == []
 
-    for _ in range(2):
-        result = json.loads(manage_connections({"action": "status"}, connectors_available=connectors_available))
-        assert result["connectors"][0]["connector"] == "gmail"
-
-    assert nas.creates() == 1
-    assert [r["body"].get("purpose") for r in nas.token_requests] == ["connectors"]
-    assert bearers and all(anon_auth.is_connectors_only(b) for b in bearers)
-
-    # The free model and its surfaces stay off; the identity survives for connectors.
-    from hermes_cli.auth_constants import AuthError
-    from hermes_cli.auth_nous import get_nous_auth_status_local, resolve_nous_runtime_credentials
-
-    with pytest.raises(AuthError) as refused:
-        resolve_nous_runtime_credentials()
-    assert refused.value.code == "nous_auth_missing" and not refused.value.relogin_required
+    # The free model and its surfaces stay off; there is no identity at all.
+    assert resolve_nous_runtime_credentials() == {}
     assert not get_nous_auth_status_local().get("logged_in")
     assert not anon_auth.guest_notice_pending() and not anon_auth.has_free_tier_account()
-    assert anon_auth.has_guest()
-    assert [r["body"].get("purpose") for r in nas.token_requests] == ["connectors"]
+    assert not anon_auth.has_guest()
 
 
 def test_tool_search_without_an_identity_sends_nothing(nas, monkeypatch):

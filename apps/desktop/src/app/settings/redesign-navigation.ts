@@ -9,7 +9,6 @@ import type { SettingsView } from './types'
 /** The redesigned global Settings destinations, in the Figma rail's order (856:1834). The page's
  *  column and the global rail's Settings menu both list exactly these, under the same names. */
 export const REDESIGN_SETTINGS_SECTIONS = [
-  'billing',
   'usage',
   'config:appearance',
   'notifications',
@@ -35,7 +34,6 @@ export function redesignSettingsLabels(
   copy: RedesignNavigationCopy
 ): Record<RedesignSettingsSection, string> {
   return {
-    billing: copy.accountPlan,
     usage: t.commandCenter.sections.usage,
     'config:appearance': configSectionLabel(t, 'appearance'),
     notifications: t.settings.nav.notifications,
@@ -132,7 +130,6 @@ export function redesignSettingsNavigation(
 
 const REDESIGN_LANDING_PAGES: Partial<Record<SettingsView, string>> = {
   'config:appearance': 'general',
-  billing: 'overview',
   notifications: 'alerts',
   keybinds: 'shortcuts',
   sessions: 'archived',
@@ -208,7 +205,7 @@ export function settingsNavigationPresentation(
     (landingSubpage !== undefined && landingSubpage === subpage) || activeChild?.id === 'bview:overview'
 
   const redesigned = redesignSettingsNavigation(groups, labels).map(group =>
-    (group.id === 'config:appearance' && appearanceLanding) || (group.id === 'billing' && group.children?.length === 1)
+    (group.id === 'config:appearance' && appearanceLanding)
       ? { ...group, children: undefined }
       : REDESIGN_SINGLE_PAGES.has(group.id)
         ? withoutOwnSubpages(group)

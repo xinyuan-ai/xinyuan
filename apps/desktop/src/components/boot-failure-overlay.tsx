@@ -112,13 +112,6 @@ function resolveRecoveryActions(input: RecoveryActionsInput): { actions: Recover
   }
 
   if (input.cloudDown) {
-    const portalAction: RecoveryAction = {
-      key: 'portal',
-      label: copy.cloudDownCheckPortal,
-      onClick: () => openExternalLink('https://portal.nousresearch.com'),
-      icon: <ExternalLink />
-    }
-
     const discordAction: RecoveryAction = {
       key: 'discord',
       label: copy.cloudDownDiscord,
@@ -129,13 +122,12 @@ function resolveRecoveryActions(input: RecoveryActionsInput): { actions: Recover
     return {
       actions: canManageGateway
         ? [
-            portalAction,
             localAction,
             { ...retryAction, variant: 'secondary' },
             discordAction,
             { ...settingsAction, variant: 'ghost' }
           ]
-        : [portalAction, { ...retryAction, variant: 'secondary' }, discordAction],
+        : [{ ...retryAction, variant: 'secondary' }, discordAction],
       hint: copy.cloudDownHint
     }
   }

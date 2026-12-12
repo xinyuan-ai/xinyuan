@@ -108,41 +108,15 @@ def test_cli_setup_flow_and_gui_picker_agree(monkeypatch):
     assert cli[0] == msp._nous_picker_model_ids({"nous": ["nous/a"]}, False)
 
 
-def _login_picker_ids(monkeypatch, *, free_tier: bool, pricing: dict, allowed=None) -> list:
-    """Model ids the post-login picker (``hermes auth add nous`` / re-auth) offers."""
-    from hermes_cli import auth_nous
+def test_post_login_picker_is_gone_with_sign_in():
+    """The post-login picker (``hermes auth add nous`` / re-auth) no longer exists: sign-in is
+    removed, so there is no picker to apply the on-sale union to. The on-sale union itself
+    (``union_with_nous_on_sale_models``) is untouched and covered above."""
+    from hermes_cli import auth
 
-    _stub_portal(monkeypatch, free_tier=free_tier, pricing=pricing, allowed=allowed)
-    monkeypatch.setattr("hermes_cli.models.get_curated_nous_model_ids", lambda *a, **kw: ["curated/only"])
-    monkeypatch.setattr(auth_nous, "_portal_entitlement_message", lambda *a, **kw: "")
-    offered: dict = {}
-
-    def _prompt(model_ids, **kw):
-        offered["ids"] = list(model_ids)
-        offered["unavailable"] = list(kw.get("unavailable_models") or [])
-        return model_ids[0] if model_ids else None
-
-    monkeypatch.setattr("hermes_cli.auth._prompt_model_selection", _prompt)
-    auth_nous._pick_nous_model_after_login({"agent_key": "k", "portal_base_url": ""}, "https://x.test/v1")
-    return offered.get("ids", []) + offered.get("unavailable", [])  # selectable, then greyed-out
-
-
-def test_post_login_picker_paid_tier_shows_on_sale_model(monkeypatch):
-    """The sign-in picker applies the same on-sale union as ``hermes model`` (review on #121906)."""
-    pricing = {"curated/only": dict(_LIST), "vendor/sale": _sale(80)}
-    assert _login_picker_ids(monkeypatch, free_tier=False, pricing=pricing) == ["curated/only", "vendor/sale"]
-
-
-def test_post_login_picker_free_tier_does_not_list_paid_sales(monkeypatch):
-    """Not even greyed out: free accounts get freeRecommendedModels, as in the other pickers."""
-    pricing = {"curated/only": {"prompt": "0", "completion": "0"}, "vendor/sale": _sale(80)}
-    assert "vendor/sale" not in _login_picker_ids(monkeypatch, free_tier=True, pricing=pricing)
-
-
-def test_post_login_picker_org_policy_still_narrows_on_sale_models(monkeypatch):
-    pricing = {"curated/only": dict(_LIST), "vendor/sale": _sale(80)}
-    ids = _login_picker_ids(monkeypatch, free_tier=False, pricing=pricing, allowed={"curated/only"})
-    assert ids == ["curated/only"]
+    assert not hasattr(auth, "_pick_nous_model_after_login")
+    assert not hasattr(auth, "_portal_entitlement_message")
+    assert auth.fetch_nous_models() == []
 
 
 def test_all_three_paid_pickers_agree(monkeypatch):

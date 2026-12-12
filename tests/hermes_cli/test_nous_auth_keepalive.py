@@ -129,7 +129,7 @@ def test_keepalive_falls_back_to_singleton_state(monkeypatch):
 def test_keepalive_binds_launch_scope_for_multiplexed_singleton_refresh(tmp_path, monkeypatch, caplog):
     """The daemon tick must not lose the launch profile's routing secrets."""
     from agent.secret_scope import is_multiplex_active, set_multiplex_active
-    from hermes_cli.auth_nous import _nous_inference_env_override, _nous_portal_env_override
+    from hermes_cli.auth import _nous_inference_env_override, _portal_env_override
 
     launch_home = tmp_path / ".hermes"
     launch_home.mkdir()
@@ -146,7 +146,7 @@ def test_keepalive_binds_launch_scope_for_multiplexed_singleton_refresh(tmp_path
     seen = []
 
     def _resolve(**kwargs):
-        seen.append((_nous_inference_env_override(), _nous_portal_env_override(), kwargs))
+        seen.append((_nous_inference_env_override(), _portal_env_override(), kwargs))
         return {"provider": "nous"}
 
     monkeypatch.setattr(keepalive, "resolve_nous_runtime_credentials", _resolve)

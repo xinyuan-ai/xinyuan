@@ -1,7 +1,7 @@
 """Shared constants, the lazy ``httpx`` proxy and :class:`AuthError` for the auth package.
 
 Pure leaf: imports nothing from ``hermes_cli.auth`` so the per-provider modules
-(``auth_nous``, ``auth_codex``, ...) can import it at module scope without cycles."""
+(``auth_codex``, ...) can import it at module scope without cycles."""
 
 from __future__ import annotations
 
@@ -50,24 +50,16 @@ else:
 AUTH_STORE_VERSION = 1
 AUTH_LOCK_TIMEOUT_SECONDS = 15.0
 
-# Nous Portal defaults
-DEFAULT_NOUS_PORTAL_URL = "https://portal.nousresearch.com"
-DEFAULT_NOUS_INFERENCE_URL = "https://inference-api.nousresearch.com/v1"
-# The free tier's (anonymous account) inference host. NAS hands it to the client on every token
-# exchange (``inference_base_url``); this literal is the fallback when that field is absent or fails
-# the host allowlist, because the paid host cross-refuses an anonymous JWT with a 400.
-DEFAULT_NOUS_WELCOME_URL = "https://welcome-api.nousresearch.com/v1"
-DEFAULT_NOUS_CLIENT_ID = "hermes-cli"
+# v1.0.0-xinyuan.2: Nous Portal OAuth sign-in is removed. The anonymous-guest
+# exchange (``hermes_cli.anon_auth``) still talks to these two hosts for
+# already-minted guest identities, so the literals survive under private names;
+# there is no Nous OAuth login, portal default, client id or scope left here.
+_ANON_PORTAL_URL = "https://portal.nousresearch.com"
+_ANON_WELCOME_URL = "https://welcome-api.nousresearch.com/v1"
 # On every guest minted since the welcome trial: True when the desktop's first install claimed it
 # (``hermes_cli.welcome_trial``), False for a connector mint. Absent = minted before the trial existed.
 WELCOME_CLAIM_FLAG = "welcome_claim"
 NOUS_INFERENCE_INVOKE_SCOPE = "inference:invoke"
-NOUS_BILLING_MANAGE_SCOPE = "billing:manage"
-# Lets a ``hermes-cli`` login open, create and start Hermes Cloud machines (``hermes_cli/cloud_agents``).
-NOUS_CLOUD_AGENTS_MANAGE_SCOPE = "cloud_agents:manage"
-DEFAULT_NOUS_SCOPE = NOUS_INFERENCE_INVOKE_SCOPE
-NOUS_DEVICE_CODE_SOURCE = "device_code"
-NOUS_AUTH_PATH_INVOKE_JWT = "invoke_jwt"
 ACCESS_TOKEN_REFRESH_SKEW_SECONDS = 120       # refresh 2 min before expiry
 NOUS_INVOKE_JWT_MIN_TTL_SECONDS = ACCESS_TOKEN_REFRESH_SKEW_SECONDS
 DEVICE_AUTH_POLL_INTERVAL_CAP_SECONDS = 1     # poll at most every 1s

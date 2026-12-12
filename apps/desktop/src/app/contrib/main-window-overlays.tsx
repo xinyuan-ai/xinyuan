@@ -1,7 +1,6 @@
 import type { ComponentProps } from 'react'
 
 import { DesktopInstallOverlay } from '@/components/desktop-install-overlay'
-import { FreeTierSignInDialog } from '@/components/free-tier/sign-in-dialog'
 import { DesktopOnboardingOverlay } from '@/components/onboarding'
 import { OnboardingEnd } from '@/components/onboarding/onboarding-end'
 import { isAuxiliaryWindow } from '@/store/windows'
@@ -9,17 +8,10 @@ import { isAuxiliaryWindow } from '@/store/windows'
 type MainWindowOverlaysProps = Pick<
   ComponentProps<typeof DesktopOnboardingOverlay>,
   'enabled' | 'profile' | 'requestGateway' | 'onCompleted'
-> &
-  Pick<ComponentProps<typeof FreeTierSignInDialog>, 'onSelectModel'>
+>
 
 /** App-level prompts stay available even when the user hides all shell chrome. */
-export function MainWindowOverlays({
-  enabled,
-  profile,
-  requestGateway,
-  onSelectModel,
-  onCompleted
-}: MainWindowOverlaysProps) {
+export function MainWindowOverlays({ enabled, profile, requestGateway, onCompleted }: MainWindowOverlaysProps) {
   if (isAuxiliaryWindow()) {
     return null
   }
@@ -34,7 +26,6 @@ export function MainWindowOverlays({
         requestGateway={requestGateway}
       />
       <OnboardingEnd />
-      <FreeTierSignInDialog onSelectModel={onSelectModel} />
     </>
   )
 }

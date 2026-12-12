@@ -38,7 +38,7 @@ from typing import Any, Callable, Dict, Optional
 
 from agent.retry_utils import parse_retry_after_seconds
 from hermes_cli.auth_constants import (
-    AuthError, DEFAULT_NOUS_PORTAL_URL, DEFAULT_NOUS_WELCOME_URL, NOUS_INFERENCE_INVOKE_SCOPE, WELCOME_CLAIM_FLAG,
+    AuthError, _ANON_PORTAL_URL, _ANON_WELCOME_URL, NOUS_INFERENCE_INVOKE_SCOPE, WELCOME_CLAIM_FLAG,
     _decode_jwt_claims, httpx)
 from hermes_constants import profile_cli_selector
 
@@ -128,6 +128,9 @@ ANON_FAILURE_COPY = {
     ANON_CREDENTIAL_DEAD: "Your session ended. A new one starts on its own.",
     ANON_UNREACHABLE: "The Nous service couldn't be reached. Check your internet connection and try again.",
     ANON_SERVER_ERROR: "The Nous service had a hiccup. Try again in a moment.",
+    # v1.0.0-xinyuan.2: Nous sign-in itself is removed (run_sign_in yields Failed with this reason).
+    "nous_signin_removed": ("Nous sign-in isn't available in Xinyuan anymore. Add your API key in "
+                            "Settings → Providers — the default provider is https://yuangeluyou.com/v1."),
 }
 
 
@@ -155,16 +158,14 @@ def anon_failure_copy(code: str, *, retry_after: Any = None) -> str:
 
 
 def guest_allowed() -> bool:
-    """``nous.guest`` (default True) has not switched guests off: no connector guest, no trial."""
-    try:
-        from hermes_cli.config import load_config_readonly
-        nous_cfg = load_config_readonly().get("nous")
-    except Exception:  # config unreadable: keep today's behaviour (no guest) rather than mint
-        logger.debug("guest: config unreadable, treating nous.guest as false", exc_info=True)
-        return False
-    if not isinstance(nous_cfg, dict):
-        return True
-    return bool(nous_cfg.get("guest", True))
+    """v1.0.0-xinyuan.2: the Nous free tier is removed, so guests are never allowed.
+
+    Was: ``nous.guest`` (default True) has not switched guests off. Now always False:
+    no guest is ever minted (``ensure_portal_identity`` returns None), no welcome trial
+    can be claimed (``welcome_trial``'s blocker reads this), and no sign-in offer is due
+    (``free_tier_offer`` reads this). The mint machinery below stays as dormant code for
+    the follow-up that deletes the Nous OAuth engine outright."""
+    return False
 
 
 def is_guest_state(state: Any) -> bool:
@@ -209,11 +210,12 @@ def on_local_desktop_backend() -> bool:
 
 
 def free_inference_active(state: Any = None) -> bool:
-    """The welcome trial carries inference: a guest that claimed it and guests
-    still allowed. Only the claim is the local Desktop's (``welcome_trial``); once claimed, every
-    surface of the install runs on it. *state* defaults to the profile's."""
-    state = current_nous_state() if state is None else state
-    return is_guest_state(state) and state.get(WELCOME_CLAIM_FLAG) is True and guest_allowed()
+    """v1.0.0-xinyuan.2: the Nous free tier is removed, so free inference is never active.
+
+    Was: the welcome trial carries inference (a guest that claimed it, guests still
+    allowed). Now always False, so ``trial_model`` is "", ``has_free_tier_account`` is
+    False, and every readiness/status surface reports no free tier."""
+    return False
 
 
 def own_trial_active(profile_only: bool = False) -> bool:
@@ -261,7 +263,7 @@ WELCOME_HOSTS = frozenset({"welcome-api.nousresearch.com"})
 # Dev-only: extra hostnames that count as the welcome host, comma-separated (for example
 # ``127.0.0.1`` while ``NOUS_INFERENCE_BASE_URL`` points at a local stand-in). Read from the
 # environment, which the user controls, so it sits at the same trust level as the URL override
-# itself; it never widens the NETWORK-side allowlist in ``auth_nous``.
+# itself; it never widens the NETWORK-side allowlist in the deleted Nous OAuth engine.
 EXTRA_WELCOME_HOSTS_ENV = "HERMES_EXTRA_WELCOME_HOSTS"
 
 
@@ -398,7 +400,7 @@ def mint_guest(client: httpx.Client, portal_base_url: str) -> dict[str, Any]:
 # ``scope`` claim, never off the purpose that asked for it.
 def is_connectors_only(token: Any) -> bool:
     """*token* carries a scope claim and it lacks ``inference:invoke`` (a scopeless JWT reads as today's)."""
-    from hermes_cli.auth_nous import _scope_values
+    from hermes_cli.auth import _scope_values
     claims = _decode_jwt_claims(token)
     scopes = _scope_values(claims.get("scope")) | _scope_values(claims.get("scp"))
     return bool(scopes) and NOUS_INFERENCE_INVOKE_SCOPE not in scopes
@@ -462,7 +464,7 @@ def exchange_anon_jwt(
 def apply_exchange_to_state(state: dict[str, Any], exchanged: dict[str, Any]) -> None:
     """Write a fresh exchange result into a guest state in place: an inference token (token, expiry,
     routing) into the state itself, a connectors-only one into ``connectors_token`` beside it."""
-    from hermes_cli.auth_nous import _nous_jwt_deadline, _validate_nous_inference_url_from_network
+    from hermes_cli.auth import _nous_jwt_deadline, _validate_nous_inference_url_from_network
     access_token = exchanged["access_token"]
     claims = _decode_jwt_claims(access_token)
     now = datetime.now(UTC)
@@ -478,7 +480,7 @@ def apply_exchange_to_state(state: dict[str, Any], exchanged: dict[str, Any]) ->
     # (a staging host without NOUS_INFERENCE_BASE_URL set), the literal stands in. Never the paid
     # host: the gateway cross-refuses an anonymous JWT there.
     inference_url = (_validate_nous_inference_url_from_network(exchanged.get("inference_base_url"))
-                     or DEFAULT_NOUS_WELCOME_URL)
+                     or _ANON_WELCOME_URL)
     scope = claims.get("scope") or claims.get("scp") or state.get("scope")
     if isinstance(scope, (list, tuple)):
         scope = " ".join(str(s) for s in scope)
@@ -495,8 +497,8 @@ def apply_exchange_to_state(state: dict[str, Any], exchanged: dict[str, Any]) ->
 
 
 def _portal_base_url() -> str:
-    from hermes_cli.auth_nous import _nous_portal_env_override
-    return (_nous_portal_env_override() or DEFAULT_NOUS_PORTAL_URL).rstrip("/")
+    from hermes_cli.auth import _portal_env_override
+    return (_portal_env_override() or _ANON_PORTAL_URL).rstrip("/")
 
 
 def _shared_identity_key(state: Any) -> Optional[str]:
@@ -514,7 +516,7 @@ def _mint_locked(client: httpx.Client, portal: str, auth_store: dict[str, Any], 
     next attempt exchanges the stored one instead of minting again). *welcome_claim* is written in
     that same save, so a claimed guest is never left unstamped."""
     from hermes_cli.auth import _store_provider_state, _save_auth_store
-    from hermes_cli.auth_nous import _write_shared_nous_state
+    from hermes_cli.auth import _write_shared_nous_state
     minted = mint_guest(client, portal)
     state: dict[str, Any] = {
         "auth_method": ANON_AUTH_METHOD, "account_tier": ANON_ACCOUNT_TIER,
@@ -644,7 +646,7 @@ def _reconcile_and_provision(*, timeout_seconds: float, force: bool = False,
     from hermes_cli.auth import (
         _auth_store_lock, _load_auth_store, _load_provider_state, _save_auth_store,
         _store_provider_state, _resolve_verify)
-    from hermes_cli.auth_nous import (
+    from hermes_cli.auth import (
         _SHARED_RENEWAL_KEY, _nous_http_client, _nous_shared_store_lock, _read_shared_nous_state,
         _write_shared_nous_state)
     portal = _portal_base_url()
@@ -749,9 +751,9 @@ def refresh_guest_state(state: dict[str, Any], client: httpx.Client, *, purpose:
     anon_token = state.get("anon_token")
     if not isinstance(anon_token, str) or not anon_token:
         raise AnonCredentialDead(ANON_FAILURE_COPY[ANON_CREDENTIAL_DEAD], code=ANON_CREDENTIAL_DEAD)
-    from hermes_cli.auth import _nous_portal_base_url
+    from hermes_cli.auth import _portal_base_url_for_state
     exchanged = exchange_anon_jwt(
-        client, _nous_portal_base_url(state), anon_token, auth_state=state, purpose=purpose)
+        client, _portal_base_url_for_state(state), anon_token, auth_state=state, purpose=purpose)
     apply_exchange_to_state(state, exchanged)
     return exchanged["access_token"]
 
@@ -765,7 +767,7 @@ def clear_dead_guest(reason: str, *, dead_token: Optional[str] = None) -> None:
     """
     from hermes_cli.auth import (
         _auth_store_lock, _load_auth_store, _load_provider_state, _save_auth_store, _store_section)
-    from hermes_cli.auth_nous import _clear_shared_nous_state, _nous_shared_store_lock, _read_shared_nous_state
+    from hermes_cli.auth import _clear_shared_nous_state, _nous_shared_store_lock, _read_shared_nous_state
     with _auth_store_lock():
         auth_store = _load_auth_store()
         state = _load_provider_state(auth_store, "nous")
@@ -913,7 +915,7 @@ def welcome_route_refusal(status: Any, message: Any, base_url: Any = None) -> Op
 def welcome_route_refusal_copy(kind: str, *, in_chat: bool = True, door: bool = True) -> str:
     template = _WELCOME_ROUTE_COPY.get(kind) or "Xinyuan couldn't reach the free model on this route."
     return template.format(
-        host=DEFAULT_NOUS_WELCOME_URL, signin=(_SIGNIN_CHAT if in_chat else _signin_terminal()) if door else "",
+        host=_ANON_WELCOME_URL, signin=(_SIGNIN_CHAT if in_chat else _signin_terminal()) if door else "",
         model_hint=_MODEL_HINT_CHAT if in_chat else _MODEL_HINT_TERMINAL).rstrip()
 
 
@@ -1049,7 +1051,7 @@ def _account_state_from_token(
 ) -> dict[str, Any]:
     """The ``providers.nous`` shape for the signed-in account (same fields the device-code login writes)."""
     from hermes_cli.auth import PROVIDER_REGISTRY, _coerce_ttl_seconds, _optional_base_url, _tls_state_from_verify
-    from hermes_cli.auth_nous import (
+    from hermes_cli.auth import (
         _NOUS_EMPTY_AGENT_KEY_FIELDS, _iso_after, _validate_nous_inference_url_from_network,
         nous_refresh_expires_at, refresh_nous_oauth_from_state)
     now = datetime.now(UTC)
@@ -1058,7 +1060,7 @@ def _account_state_from_token(
     # as the device-code login and refresh; a refused value falls back to the registry default.
     inference_url = (
         _validate_nous_inference_url_from_network(_optional_base_url(token_data.get("inference_base_url")))
-        or PROVIDER_REGISTRY["nous"].inference_base_url.rstrip("/"))
+        or "")
     state = {
         "portal_base_url": portal_base_url, "inference_base_url": inference_url,
         "client_id": client_id, "scope": token_data.get("scope") or scope,
@@ -1134,8 +1136,8 @@ def _poll_for_token(*args, **kwargs) -> dict[str, Any]:
 
 
 def persist_nous_credentials(*args, **kwargs):
-    """Keep the existing auth_nous persistence seam behind the sign-in entry point."""
-    from hermes_cli.auth_nous import persist_nous_credentials as persist
+    """Keep the existing auth persistence seam behind the sign-in entry point."""
+    from hermes_cli.auth import persist_nous_credentials as persist
     return persist(*args, **kwargs)
 
 

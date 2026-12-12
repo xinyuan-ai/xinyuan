@@ -2,7 +2,6 @@ import { type BundledLocale, isBundledLocale } from '@/i18n'
 
 /** Destination names of the redesigned global Settings rail (Figma 856:1834). Classic keeps its own. */
 export interface RedesignNavigationCopy {
-  accountPlan: string
   gateways: string
   sessions: string
   about: string
@@ -12,7 +11,6 @@ export interface RedesignNavigationCopy {
 
 const COPY: Record<BundledLocale, RedesignNavigationCopy> = {
   en: {
-    accountPlan: 'Account & Plan',
     gateways: 'Machines',
     sessions: 'Chats & History',
     about: 'About & Updates',
@@ -20,7 +18,6 @@ const COPY: Record<BundledLocale, RedesignNavigationCopy> = {
     agentSettingsDescription: 'Model, safety, memory and more, per agent'
   },
   fr: {
-    accountPlan: 'Compte et forfait',
     gateways: 'Machines',
     sessions: 'Discussions et historique',
     about: 'À propos et mises à jour',
@@ -28,7 +25,6 @@ const COPY: Record<BundledLocale, RedesignNavigationCopy> = {
     agentSettingsDescription: 'Modèle, sécurité, mémoire et plus, par agent'
   },
   de: {
-    accountPlan: 'Konto & Tarif',
     gateways: 'Rechner',
     sessions: 'Chats & Verlauf',
     about: 'Info & Updates',
@@ -36,7 +32,6 @@ const COPY: Record<BundledLocale, RedesignNavigationCopy> = {
     agentSettingsDescription: 'Modell, Sicherheit, Gedächtnis und mehr, je Agent'
   },
   es: {
-    accountPlan: 'Cuenta y plan',
     gateways: 'Máquinas',
     sessions: 'Chats e historial',
     about: 'Acerca de y actualizaciones',
@@ -44,7 +39,6 @@ const COPY: Record<BundledLocale, RedesignNavigationCopy> = {
     agentSettingsDescription: 'Modelo, seguridad, memoria y más, por agente'
   },
   ja: {
-    accountPlan: 'アカウントとプラン',
     gateways: 'マシン',
     sessions: 'チャットと履歴',
     about: '情報とアップデート',
@@ -52,7 +46,6 @@ const COPY: Record<BundledLocale, RedesignNavigationCopy> = {
     agentSettingsDescription: 'モデル、安全性、メモリーなどをエージェントごとに'
   },
   zh: {
-    accountPlan: '账户与套餐',
     gateways: '机器',
     sessions: '对话与历史',
     about: '关于与更新',
@@ -60,7 +53,6 @@ const COPY: Record<BundledLocale, RedesignNavigationCopy> = {
     agentSettingsDescription: '模型、安全、记忆等，按智能体设置'
   },
   'zh-hant': {
-    accountPlan: '帳戶與方案',
     gateways: '機器',
     sessions: '對話與記錄',
     about: '關於與更新',
@@ -68,7 +60,6 @@ const COPY: Record<BundledLocale, RedesignNavigationCopy> = {
     agentSettingsDescription: '模型、安全、記憶等，依智慧體設定'
   },
   ru: {
-    accountPlan: 'Аккаунт и тариф',
     gateways: 'Компьютеры',
     sessions: 'Чаты и история',
     about: 'О программе и обновления',
@@ -76,7 +67,6 @@ const COPY: Record<BundledLocale, RedesignNavigationCopy> = {
     agentSettingsDescription: 'Модель, безопасность, память и другое для каждого агента'
   },
   ar: {
-    accountPlan: 'الحساب والخطة',
     gateways: 'الأجهزة',
     sessions: 'المحادثات والسجل',
     about: 'حول والتحديثات',

@@ -76,11 +76,11 @@ export const enOnboarding: Translations['onboarding'] = {
   qwenOAuthDiscontinued:
     'Qwen OAuth sign-in was discontinued. Run this command in a terminal, pick an API-key Qwen provider, then come back and pick "I\'ve signed in":',
   signedIn: "I've signed in",
+  signedInAsLabel: 'Signed in as',
   deviceCodeOpened: provider => `We opened ${provider} in your browser. Enter this code there:`,
   reopenVerification: 'Re-open verification page',
   copy: 'Copy',
   defaultModel: 'Default model',
-  freeTier: 'Free tier',
   pro: 'Pro',
   free: 'Free',
   price: (input, output) => `${input} in / ${output} out per Mtok`,

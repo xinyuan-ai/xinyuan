@@ -70,7 +70,7 @@ function accountLabel(account: RelayLinkedAccount): string {
  * bot of the user's own is switched off at every gateway start, so setup is linking the user's chat
  * account to the shared bot: mint a one-time code, send `/link <code>` to the bot, done. A
  * Portal-managed agent takes links only from the Portal (a code minted here would bind nothing), so
- * there the card lists the linked accounts and points to the Portal.
+ * there the card only lists the linked accounts, with no local link or unlink actions.
  */
 export function RelayLinkSetup({
   platform,
@@ -272,15 +272,9 @@ export function RelayLinkSetup({
             <Badge variant="success">{r.badge}</Badge>
           </div>
           <p className="mt-1 text-[length:var(--conversation-caption-font-size)] leading-(--conversation-caption-line-height) text-(--ui-text-tertiary)">
-            {portalUrl ? r.managedIntro : r.intro(platform.name)}
+            {r.intro(platform.name)}
           </p>
         </div>
-        {portalUrl && (
-          <Button onClick={() => openExternalLink(portalUrl)} size="sm">
-            <ExternalLink />
-            {r.openPortal}
-          </Button>
-        )}
         {!portalUrl && !link && (
           <Button disabled={busy} onClick={() => void start()} size="sm">
             <QrCode />

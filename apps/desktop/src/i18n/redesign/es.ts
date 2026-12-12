@@ -10,14 +10,14 @@ export const esRedesign: RedesignOverlay = {
   connectorsPage: {
     dialog: {
       disconnectBody:
-        'Esto desconecta la cuenta para todos los agentes que usan la misma cuenta de Nous, no solo para este agente. Puedes volver a conectarla cuando quieras.',
-      nousLine: 'Las apps de Nous siguen a tu cuenta, no al agente.',
+        'Esto desconecta la cuenta para todos los agentes que usan la misma cuenta, no solo para este agente. Puedes volver a conectarla cuando quieras.',
+      nousLine: 'Las apps conectadas siguen a tu cuenta, no al agente.',
       rulesSignIn: 'Inicia sesión para cambiar lo que el agente puede hacer aquí.',
       appSwitch: (name: string) => `El agente puede usar ${name}`,
     },
     accounts: {
       removeBody:
-        'Esto elimina la cuenta conectada para todos los agentes que usan la misma cuenta de Nous, no solo para este agente. Tus otras cuentas siguen conectadas.'
+        'Esto elimina la cuenta conectada para todos los agentes que usan la misma cuenta, no solo para este agente. Tus otras cuentas siguen conectadas.'
     },
     page: {
       noMatchBody: 'No hay coincidencias. Añade tu propio servidor MCP para dar más herramientas al agente.'
@@ -990,16 +990,6 @@ export const esRedesign: RedesignOverlay = {
   },
   onboarding: {
     headerTitle: 'Vamos a configurar tu agente'
-  },
-  freeTier: {
-    unreachableBody:
-      'Xinyuan no pudo llegar al servicio de Nous para terminar de iniciar tu sesión. Comprueba tu conexión a internet y vuelve a intentarlo. Tu chat sigue aquí.',
-    setupFailed: {
-      locked:
-        'Este chat no puede continuar sin iniciar sesión. Inicia sesión o crea una cuenta gratuita de Nous para seguir.'
-    },
-    busyBody: (wait: string) =>
-      `Xinyuan no pudo terminar de iniciar tu sesión porque el servicio de Nous está ocupado. Vuelve a intentarlo en ${wait}. Mientras tanto, tu chat sigue aquí.`
   },
   interfaceMode: {
     hint: 'Cambia lo que se muestra, no lo que puede hacer el agente.',

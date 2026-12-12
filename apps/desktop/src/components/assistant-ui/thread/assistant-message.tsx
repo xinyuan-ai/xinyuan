@@ -22,7 +22,6 @@ import {
 import { useComposerScope } from '@/app/chat/composer/scope'
 import { useSessionView } from '@/app/chat/session-view'
 import { SETTINGS_ROUTE } from '@/app/routes'
-import { useBillingApi } from '@/app/settings/billing/api'
 import { dispatchedTo } from '@/components/assistant-ui/thread/agent-delivery'
 import { ChangedFilesCard } from '@/components/assistant-ui/thread/changed-files-card'
 import {
@@ -46,7 +45,6 @@ import { ToolDrawerAutoRetract } from '@/components/assistant-ui/tool/tool-step'
 import { TooltipIconButton } from '@/components/assistant-ui/tooltip-icon-button'
 import { formatElapsed } from '@/components/chat/activity-timer'
 import { PreviewAttachment } from '@/components/chat/preview-attachment'
-import { FreePlanLimitCard } from '@/components/free-tier/plan-limit'
 import { ActionsMenu, renderActionItem } from '@/components/ui/actions-menu'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
@@ -89,8 +87,7 @@ import { $touchPointer } from '@/lib/touch-interaction'
 import { useEnterAnimation } from '@/lib/use-enter-animation'
 import { cn } from '@/lib/utils'
 import { playSpeechText, stopVoicePlayback } from '@/lib/voice-playback'
-import { $billingBlock, requestBillingSettings, runBillingRecovery } from '@/store/billing-block'
-import { openFreeTierSignIn } from '@/store/free-tier-sign-in'
+import { $billingBlock, runBillingRecovery } from '@/store/billing-block'
 import { notifyError } from '@/store/notifications'
 import { startManualProviderOAuth } from '@/store/onboarding'
 import { useReplyAwaitingContinuation } from '@/store/paused-replies'
@@ -817,41 +814,6 @@ const SwitchToModelAction: FC<{ className: string; suggestion: UsageLimitSuggest
 
 // usage_window, Keep going off with a balance: "Use credits" turns the account
 // setting on (the same call as Settings → Billing's switch), then re-runs the
-// turn. A refusal (remote spending not allowed yet, step-up) opens Billing, which
-// explains and fixes it.
-const UseCreditsAction: FC<{ className: string }> = ({ className }) => {
-  const { t } = useI18n()
-  const copy = t.assistant.thread
-  const aui = useAui()
-  const api = useBillingApi()
-  const [busy, setBusy] = useState(false)
-
-  const turnOnCredits = useCallback(async () => {
-    triggerHaptic('submit')
-    setBusy(true)
-
-    try {
-      const result = await api.updateKeepGoingOnCredits(true)
-
-      if (result.ok) {
-        aui.message().reload()
-      } else {
-        requestBillingSettings()
-      }
-    } catch (error) {
-      notifyError(error, copy.errorUseCreditsFailed)
-    } finally {
-      setBusy(false)
-    }
-  }, [api, aui, copy.errorUseCreditsFailed])
-
-  return (
-    <button className={className} disabled={busy} onClick={() => void turnOnCredits()} type="button">
-      {busy && <Loader2Icon className="size-3 animate-spin" />}
-      {copy.errorUseCredits}
-    </button>
-  )
-}
 
 // One client-side retry of THIS turn at the provider's own reset moment (#98852,
 // option B): arm → visible countdown + Cancel → fires `message().reload()` — the
@@ -977,11 +939,7 @@ async function openProfileDir(
 const ErrorCard: FC<{ onDismiss?: () => void }> = ({ onDismiss }) => {
   const surface = useErrorSurface()
 
-  return surface?.code === 'free_plan_limit' ? (
-    <FreePlanLimitCard surface={surface} />
-  ) : (
-    <TurnErrorCard onDismiss={onDismiss} surface={surface} />
-  )
+  return <TurnErrorCard onDismiss={onDismiss} surface={surface} />
 }
 
 const TurnErrorCard: FC<{ onDismiss?: () => void; surface?: ErrorSurface }> = ({ onDismiss, surface }) => {
@@ -1138,7 +1096,8 @@ const OpenBillingAction: FC<{ className: string; label: string; surface?: ErrorS
   const wall = useStore($billingBlock)
 
   // This chat's wall, and only for the provider this card failed on: a later wall from another
-  // provider in the same chat must not retarget an older card.
+  // provider in the same chat must not retarget an older card. With no wall there is
+  // nothing to open (the in-app billing page was removed), so render nothing.
   const block =
     surface?.code !== 'usage_window' &&
     wall?.sessionId === runtimeId &&
@@ -1146,13 +1105,11 @@ const OpenBillingAction: FC<{ className: string; label: string; surface?: ErrorS
       ? wall.block
       : null
 
-  const nousBilling = surface?.code === 'usage_window' || (surface?.provider || 'nous').toLowerCase() === 'nous'
-
-  if (!block && !nousBilling) {
+  if (!block) {
     return null
   }
 
-  return textButton(className, () => (block ? runBillingRecovery(block) : requestBillingSettings()), label)
+  return textButton(className, () => runBillingRecovery(block), label)
 }
 
 // One renderer per action (Error System Overhaul action table → the app's existing handlers).
@@ -1162,8 +1119,6 @@ const ERROR_ACTION_RENDERERS: Record<ErrorActionId, (ctx: ErrorActionContext) =>
 
     return suggestion ? <SwitchToModelAction className={className} suggestion={suggestion} /> : null
   },
-  use_credits: ({ className }) => <UseCreditsAction className={className} />,
-  upgrade_plan: ({ className, copy }) => textButton(className, requestBillingSettings, copy.errorUpgradePlan),
   open_billing: ({ className, copy, surface }) => (
     <OpenBillingAction className={className} label={copy.errorOpenBillingSettings} surface={surface} />
   ),
@@ -1207,7 +1162,6 @@ const ERROR_ACTION_RENDERERS: Record<ErrorActionId, (ctx: ErrorActionContext) =>
       copy.errorSignInAgain(surface.providerLabel || surface.provider)
     )
   },
-  sign_in_free_tier: ({ className, copy }) => textButton(className, openFreeTierSignIn, copy.errorSignInFreeTier),
   connect_provider: ({ className, copy, inRouter, ownerProfile }) =>
     inRouter ? (
       <SettingsLinkAction

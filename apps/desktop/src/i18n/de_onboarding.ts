@@ -88,11 +88,11 @@ export const deOnboarding: TranslationOverrides['onboarding'] = {
   qwenOAuthDiscontinued:
     'Die Qwen-OAuth-Anmeldung wurde eingestellt. Führen Sie diesen Befehl in einem Terminal aus, wählen Sie einen Qwen-Anbieter mit API-Schlüssel, kehren Sie dann zurück und wählen Sie „Ich habe mich angemeldet“:',
   signedIn: 'Ich habe mich angemeldet',
+  signedInAsLabel: 'Angemeldet als',
   deviceCodeOpened: provider => `Wir haben ${provider} in Ihrem Browser geöffnet. Geben Sie dort diesen Code ein:`,
   reopenVerification: 'Verifikationsseite erneut öffnen',
   copy: 'Kopieren',
   defaultModel: 'Standardmodell',
-  freeTier: 'Free-Tier',
   pro: 'Pro',
   free: 'Kostenlos',
   price: (input, output) => `${input} rein / ${output} raus pro Mtok`,

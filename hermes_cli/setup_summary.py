@@ -197,10 +197,33 @@ def _print_section_header(title):
     print(_setup.color(title, _setup.Colors.CYAN, _setup.Colors.BOLD), end="\n\n")
 
 
+class _NoNousFeature:
+    """One managed-tool feature with no Nous subscription behind it: never managed, never available."""
+
+    managed_by_nous = False
+    available = False
+    current_provider = ""
+    direct_override = False
+
+
+class _NoNousFeatures:
+    """v1.0.0-xinyuan.2: no Nous subscription exists, so every managed feature is off and
+    ``nous_auth_present`` is False. The row builders still report direct-provider availability
+    (keys the user configured themselves) from their own probes."""
+
+    nous_auth_present = False
+    features: dict = {}
+
+    def __getattr__(self, name: str) -> _NoNousFeature:
+        return _NoNousFeature()
+
+
+_NO_NOUS_FEATURES = _NoNousFeatures()
+
+
 def _print_setup_summary(config: dict, hermes_home):
     """Print the setup completion summary."""
     from hermes_constants import display_hermes_home as _dhh
-    from hermes_cli import nous_subscription
     # Provider readiness — the one thing setup must produce. A user who cancelled the API-key
     # prompt mid-wizard used to exit "successfully" with NO working model; say so loudly.
     try:
@@ -211,13 +234,13 @@ def _print_setup_summary(config: dict, hermes_home):
         _setup.print_warning("No inference provider is configured — Xinyuan cannot chat yet.")
         _setup._info("  Finish this one step with either of:",
               "    hermes model            (pick any provider/model)",
-              "    hermes setup --portal   (Nous Portal OAuth, no API key)")
+              "    XINYUAN_API_KEY in ~/.hermes/.env   (Xinyuan relay, the default provider)")
 
     print()
     _setup.print_header("Tool Availability Summary")
 
     tool_status = []
-    subscription_features = nous_subscription.get_nous_subscription_features(config)
+    subscription_features = _NO_NOUS_FEATURES
     for build in _TOOL_ROW_BUILDERS:
         row = build(config, subscription_features)
         tool_status.extend(row if isinstance(row, list) else [] if row is None else [row])

@@ -1,31 +1,31 @@
-import { type ReactNode, useCallback, useMemo, useState } from 'react'
+import { type ReactNode, useCallback, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import type { DesktopRegistryConnection } from '@/global'
-import { Loader2 } from '@/lib/icons'
+import { useI18n } from '@/i18n'
+import { Check, Loader2 } from '@/lib/icons'
 import { notifyError } from '@/store/notifications'
 
-import { cloudMachineLink, type CloudMachinesSnapshot } from '../../../electron/cloud-machines-types'
-
-import { useCloudMachinesCopy } from './cloud-machines-copy'
-import {
-  type CloudDisconnectTarget,
-  CloudMachinesSection,
-  type CloudUseMachine,
-  UseMachineAction
-} from './cloud-machines-panel'
-import {
-  cloudConnectionOrigins,
-  cloudMachinesBridge,
-  isSelfMachine,
-  normalizedUrl,
-  useCloudMachines,
-  withOwnConnectionIds
-} from './cloud-machines-state'
 import { disconnectSavedConnection } from './disconnect-connection'
-import { ListRow } from './primitives'
+import { ListRow, Pill } from './primitives'
 import { SettingsCard } from './settings-card'
+
+/** A saved Cloud machine row queued for Remove confirmation. */
+export interface CloudDisconnectTarget {
+  connectionId: string
+  label: string
+}
+
+/** Switching to a saved Cloud row: which one is live in this window, which is mid-switch, and how.
+ *  A sleeping machine needs nothing first: the dial itself wakes it. */
+export interface CloudUseMachine {
+  activeConnectionId: null | string
+  connectingId: null | string
+  disconnectingId?: null | string
+  onDisconnect?: (target: CloudDisconnectTarget) => void
+  onUse: (connectionId: string, url?: string) => void
+}
 
 interface CloudModePanelProps extends CloudUseMachine {
   /** A pending browser re-sign-in for a saved row (native Desktop), shown above the list. */
@@ -34,60 +34,56 @@ interface CloudModePanelProps extends CloudUseMachine {
   connections: DesktopRegistryConnection[]
 }
 
-/** Saved `cloud` rows the account list does not already show: hand-saved ones, never "This device". */
-export function handSavedCloudRows(
-  saved: DesktopRegistryConnection[],
-  snapshot: CloudMachinesSnapshot | null
-): DesktopRegistryConnection[] {
-  if (!snapshot) {
-    return saved
+/** "Current" for the live row, else Switch to this gateway. */
+export function UseMachineAction({
+  connectionId,
+  url,
+  use
+}: {
+  connectionId: string
+  url?: string
+  use: CloudUseMachine
+}) {
+  const { t } = useI18n()
+  const s = t.settings.connections
+
+  if (use.activeConnectionId === connectionId) {
+    return (
+      <Pill tone="primary">
+        <Check className="size-3" />
+        {s.currentPill}
+      </Pill>
+    )
   }
 
-  const origins = cloudConnectionOrigins(snapshot)
-  const listedUrls = new Set<string>()
-
-  for (const { machines } of snapshot.accounts) {
-    for (const machine of machines) {
-      if (isSelfMachine(machine, snapshot) || machine.connectionId) {
-        listedUrls.add(normalizedUrl(machine.dashboardUrl))
-      }
-    }
-  }
-
-  return saved.filter(row => !origins.has(row.id) && !listedUrls.has(normalizedUrl(row.url)))
+  return (
+    <Button
+      disabled={use.connectingId !== null || Boolean(use.disconnectingId)}
+      onClick={() => use.onUse(connectionId, url)}
+      size="sm"
+      variant="outline"
+    >
+      {use.connectingId === connectionId ? <Loader2 className="animate-spin" /> : null}
+      {t.shell.gatewayMenu.switchToMachine}
+    </Button>
+  )
 }
 
 /**
- * The Machines page's Hermes Cloud view, one implementation for native Desktop and the Webapp:
- * Saved Cloud machines (rows saved by hand), then this Hermes's own Nous account with its machines
- * (status, Use machine, Start, This device), or how to sign in with no account yet.
+ * The Machines page's saved Cloud connections: rows saved by hand (a known machine URL), each
+ * switchable in place or removable. The Hermes Cloud account listing that used to sit under this
+ * (the gateway's Nous accounts with their machines, Start, sign-in) is deleted: Xinyuan no longer
+ * signs in to a Nous account, so there is no account to list. Saved rows are plain connections
+ * and stay manageable here and in the registry below.
  */
 export function CloudModePanel({ activeConnectionId, connectingId, connections, onUse, pending }: CloudModePanelProps) {
-  const copy = useCloudMachinesCopy()
-  const bridge = cloudMachinesBridge()
-  const machines = useCloudMachines(bridge)
+  const { t } = useI18n()
+  const s = t.settings.connections
   const [disconnectTarget, setDisconnectTarget] = useState<CloudDisconnectTarget | null>(null)
   const [disconnectingId, setDisconnectingId] = useState<null | string>(null)
   const canRemove = Boolean(window.hermesDesktop?.connections?.remove)
 
-  const load = useMemo(
-    () =>
-      machines.load.state === 'ready'
-        ? { ...machines.load, snapshot: withOwnConnectionIds(machines.load.snapshot, connections) }
-        : machines.load,
-    [machines.load, connections]
-  )
-
-  const snapshot = load.state === 'ready' ? load.snapshot : null
-
-  const handSaved = useMemo(
-    () =>
-      handSavedCloudRows(
-        connections.filter(connection => connection.kind === 'cloud'),
-        snapshot
-      ),
-    [connections, snapshot]
-  )
+  const cloudRows = connections.filter(connection => connection.kind === 'cloud')
 
   const confirmDisconnect = useCallback(async () => {
     if (!disconnectTarget) {
@@ -99,103 +95,72 @@ export function CloudModePanel({ activeConnectionId, connectingId, connections, 
 
     try {
       await disconnectSavedConnection(target.connectionId, { activeConnectionId })
-
-      if (bridge) {
-        try {
-          await bridge.snapshot()
-        } catch {
-          // Connection is already removed; next snapshot poll refreshes the view.
-        }
-      }
     } catch (err) {
-      notifyError(err, copy.disconnectFailed)
+      notifyError(err, s.removeFailed)
     } finally {
       setDisconnectingId(null)
       setDisconnectTarget(null)
     }
-  }, [activeConnectionId, bridge, copy.disconnectFailed, disconnectTarget])
-
-  const canDisconnectDiscovered = canRemove && Boolean(snapshot?.canDisconnect)
+  }, [activeConnectionId, disconnectTarget, s.removeFailed])
 
   const use: CloudUseMachine = {
     activeConnectionId,
     connectingId,
     disconnectingId,
-    onDisconnect: canDisconnectDiscovered ? setDisconnectTarget : undefined,
+    onDisconnect: canRemove ? setDisconnectTarget : undefined,
     onUse
   }
 
   return (
     <div className="grid gap-4" data-slot="cloud-mode-panel">
       {pending}
-      {handSaved.length > 0 && (
+      {cloudRows.length > 0 && (
         <SettingsCard classicClassName="mt-5 grid gap-1" className="portal-connection-panel">
           <div className="grid gap-1">
             <div className="text-[length:var(--conversation-caption-font-size)] font-medium text-(--ui-text-secondary)">
-              {copy.page.savedTitle}
+              {s.kindCloud}
             </div>
-            <p className="mb-2 text-xs text-muted-foreground">{copy.page.savedDesc}</p>
-            {handSaved.map(connection => {
-              const linked = Boolean(cloudMachineLink(connection))
-              const canDisconnectRow = linked ? canDisconnectDiscovered : canRemove
-
-              return (
-                <div data-slot="saved-cloud-gateway" key={connection.id}>
-                  <ListRow
-                    action={
-                      <div className="flex flex-wrap items-center justify-end gap-2">
-                        <UseMachineAction connectionId={connection.id} url={connection.url} use={use} />
-                        {canDisconnectRow && (
-                          <Button
-                            disabled={connectingId !== null || disconnectingId !== null}
-                            onClick={() =>
-                              setDisconnectTarget({
-                                connectionId: connection.id,
-                                handSaved: !linked,
-                                label: connection.label
-                              })
-                            }
-                            size="sm"
-                            variant="outline"
-                          >
-                            {disconnectingId === connection.id ? <Loader2 className="animate-spin" /> : null}
-                            {copy.disconnect}
-                          </Button>
-                        )}
-                      </div>
-                    }
-                    description={connection.url}
-                    title={connection.label}
-                  />
-                </div>
-              )
-            })}
+            <p className="mb-2 text-xs text-muted-foreground">{s.kindCloudDesc}</p>
+            {cloudRows.map(connection => (
+              <div data-slot="saved-cloud-gateway" key={connection.id}>
+                <ListRow
+                  action={
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                      <UseMachineAction connectionId={connection.id} url={connection.url} use={use} />
+                      {canRemove && (
+                        <Button
+                          disabled={connectingId !== null || disconnectingId !== null}
+                          onClick={() =>
+                            setDisconnectTarget({
+                              connectionId: connection.id,
+                              label: connection.label
+                            })
+                          }
+                          size="sm"
+                          variant="outline"
+                        >
+                          {disconnectingId === connection.id ? <Loader2 className="animate-spin" /> : null}
+                          {s.removeConnection}
+                        </Button>
+                      )}
+                    </div>
+                  }
+                  description={connection.url}
+                  title={connection.label}
+                />
+              </div>
+            ))}
           </div>
         </SettingsCard>
       )}
-      {bridge && (
-        <CloudMachinesSection bridge={bridge} load={load} publish={machines.publish} retry={machines.retry} use={use} />
-      )}
       <ConfirmDialog
-        confirmLabel={copy.disconnect}
-        description={
-          disconnectTarget
-            ? disconnectTarget.handSaved
-              ? copy.disconnectHandSavedDesc(
-                  disconnectTarget.label,
-                  activeConnectionId === disconnectTarget.connectionId
-                )
-              : copy.disconnectConfirmDesc(
-                  disconnectTarget.label,
-                  activeConnectionId === disconnectTarget.connectionId
-                )
-            : ''
-        }
+        confirmLabel={s.removeConnection}
+        description={disconnectTarget ? s.removeConfirmDesc(disconnectTarget.label) : ''}
         destructive
         onClose={() => setDisconnectTarget(null)}
         onConfirm={confirmDisconnect}
         open={disconnectTarget !== null}
-        title={copy.disconnectConfirmTitle}
+        title={s.removeConfirmTitle}
       />
     </div>
   )

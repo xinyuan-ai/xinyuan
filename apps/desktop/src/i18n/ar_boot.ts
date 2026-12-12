@@ -45,8 +45,7 @@ export const arBoot = {
       cloudDownTitle: 'عامل Nous Cloud معطّل',
       cloudDownDescription:
         'يعيد عامل السحابة المُدار من Nous الذي يتصل به هذا البوابة خطأً من الخادم. لا يمكن إعادة تشغيله من هنا — تحقق من حالته، أو بدّل إلى البوابة المحلية، أو احصل على الدعم.',
-      cloudDownHint: 'تفتح الأزرار أدناه بوابة Nous (حالة المثيل وعناصر التحكم) أو Discord للحصول على الدعم.',
-      cloudDownCheckPortal: 'التحقق من حالة البوابة',
+      cloudDownHint: 'تفتح الأزرار أدناه Discord للحصول على الدعم.',
       cloudDownDiscord: 'الحصول على مساعدة عبر Discord',
       openLogs: 'فتح السجلات',
       repairHint: 'يعيد الإصلاح تشغيل المثبت وقد يستغرق بضع دقائق على جهاز جديد.',
@@ -76,13 +75,6 @@ export const arBoot = {
   },
   butterbar: {
     goTo: (index, total) => `عرض الإشعار ${index} من ${total}`,
-    legal: {
-      before: 'يخضع استخدام Xinyuan Agent لـ',
-      terms: 'شروط الخدمة',
-      between: ' و',
-      privacy: 'سياسة الخصوصية',
-      after: ' الخاصة بنا.'
-    }
   },
   promptNotices: {
     legacySendUnconfirmed:
@@ -358,11 +350,11 @@ export const arBoot = {
     qwenOAuthDiscontinued:
       'تم إيقاف تسجيل الدخول إلى Qwen عبر OAuth. شغّل هذا الأمر في الطرفية، واختر موفّر Qwen يستخدم مفتاح API، ثم عد واختر "سجلت الدخول":',
     signedIn: 'سجلت الدخول',
+    signedInAsLabel: 'تم تسجيل الدخول باسم',
     deviceCodeOpened: provider => `فتحنا ${provider} في المتصفح. أدخل هذا الرمز هناك:`,
     reopenVerification: 'إعادة فتح صفحة التحقق',
     copy: 'نسخ',
     defaultModel: 'النموذج الافتراضي',
-    freeTier: 'الطبقة المجانية',
     pro: 'مدفوع',
     free: 'مجاني',
     price: (input, output) => `${input} إدخال / ${output} إخراج لكل مليون رمز`,

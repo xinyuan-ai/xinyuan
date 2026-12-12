@@ -148,7 +148,6 @@ export function makeNousCloudBackendDownError(baseUrl: string, error: unknown): 
   const err = new Error(
     `Nous Cloud agent ${hostname} is down ` +
       `(HTTP ${serverError.statusCode}: server-side fault). ` +
-      'Check https://portal.nousresearch.com for backend status, ' +
       shellMessages.switchToLocalMode() +
       'You can also reach out on Discord at discord.gg/NousResearch ' +
       'for immediate assistance. ' +

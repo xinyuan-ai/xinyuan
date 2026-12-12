@@ -1,89 +1,33 @@
-"""Tests for the local-only Nous session classifier exposed on /api/status."""
+"""Nous session validity after the OAuth engine removal (v1.0.0-xinyuan.2).
 
-import base64
-import json
-import time
+No Nous session can exist anymore: sign-in is removed, so the session
+validity is always the neutral ``"unknown"`` value and the status snapshot
+is always logged out, whatever a stored state used to say.
+"""
+
+from __future__ import annotations
 
 from hermes_cli import auth
-from hermes_cli import auth_nous
 
 
-def _invoke_jwt(*, seconds: int = 3600) -> str:
-    def _encode(value: dict) -> str:
-        raw = json.dumps(value, separators=(",", ":")).encode()
-        return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
-
-    return ".".join(
-        (
-            _encode({"alg": "none", "typ": "JWT"}),
-            _encode(
-                {
-                    "sub": "test-user",
-                    "scope": auth.DEFAULT_NOUS_SCOPE,
-                    "exp": int(time.time() + seconds),
-                }
-            ),
-            "signature",
-        )
-    )
+def test_session_validity_is_unknown_without_state():
+    assert auth.get_nous_session_validity() == "unknown"
 
 
-def _fail_if_live_auth_is_used(*args, **kwargs):
-    raise AssertionError("session validity must not resolve or refresh credentials")
+def test_session_validity_is_unknown_with_a_stored_state():
+    state = {
+        "access_token": "tok",
+        "refresh_token": "rt",
+        "scope": "inference:invoke",
+        "portal_base_url": "https://portal.nousresearch.com",
+        "inference_base_url": "https://inference-api.nousresearch.com",
+    }
+    assert auth.get_nous_session_validity() == "unknown"
+    assert auth.nous_grant_expiring(state) is False
 
 
-def _block_live_auth(monkeypatch):
-    monkeypatch.setattr(auth, "get_nous_auth_status", _fail_if_live_auth_is_used)
-    monkeypatch.setattr(
-        auth,
-        "resolve_nous_runtime_credentials",
-        _fail_if_live_auth_is_used,
-    )
-    monkeypatch.setattr(
-        auth_nous,
-        "resolve_nous_runtime_credentials",
-        _fail_if_live_auth_is_used,
-    )
-
-
-
-
-
-
-# ── get_nous_auth_status_local — refresh-free display snapshot ──
-
-
-def test_local_status_not_logged_in_after_terminal_quarantine(monkeypatch):
-    monkeypatch.setattr(
-        auth,
-        "get_provider_auth_state",
-        lambda provider: {
-            "last_auth_error": {
-                "relogin_required": True,
-                "code": "invalid_grant",
-            },
-        },
-    )
-    _block_live_auth(monkeypatch)
-
-    status = auth.get_nous_auth_status_local()
-    assert status["logged_in"] is False
-    assert status["relogin_required"] is True
-    assert status["error_code"] == "invalid_grant"
-
-
-def test_local_status_repeated_polling_never_uses_live_auth(monkeypatch):
-    monkeypatch.setattr(
-        auth,
-        "get_provider_auth_state",
-        lambda provider: {
-            "access_token": _invoke_jwt(),
-            "refresh_token": "rt",
-            "scope": auth.DEFAULT_NOUS_SCOPE,
-        },
-    )
-    _block_live_auth(monkeypatch)
-
-    assert all(
-        auth.get_nous_auth_status_local()["logged_in"] for _ in range(10)
-    )
+def test_auth_status_is_logged_out_with_removed_error():
+    for status in (auth.get_nous_auth_status_local(), auth.get_nous_auth_status()):
+        assert status["logged_in"] is False
+        assert status["provider"] == "nous"
+        assert status["error_code"] == "nous_signin_removed"

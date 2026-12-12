@@ -47,9 +47,9 @@ def _resolve_portal_base_url(override: Optional[str] = None) -> str:
     if isinstance(override, str) and override.strip():
         return override.rstrip("/")
     try:
-        from hermes_cli.auth import DEFAULT_NOUS_PORTAL_URL, get_provider_auth_state
+        from hermes_cli.auth import get_provider_auth_state
         base = (get_provider_auth_state("nous") or {}).get("portal_base_url")
-        chosen = base if isinstance(base, str) and base.strip() else str(DEFAULT_NOUS_PORTAL_URL)
+        chosen = base if isinstance(base, str) and base.strip() else _DEFAULT_PORTAL
         return chosen.rstrip("/")
     except Exception:
         return _DEFAULT_PORTAL

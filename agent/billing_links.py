@@ -16,7 +16,6 @@ from utils import base_url_host_matches
 @dataclass
 class BillingBlock:
     """Structured billing-wall descriptor shared across every surface. ``is_nous`` is the routing bit:
-    Nous has an in-app billing surface (Settings → Billing, ``/billing topup``) preferred over ``billing_url``;
     third-party providers have none, so ``billing_url`` is the deep link needed."""
 
     provider: str
@@ -67,12 +66,8 @@ def is_nous_inference_route(provider: str, base_url: str) -> bool:
 
 
 def _nous_billing_url() -> Optional[str]:
-    """Best-effort Nous portal billing URL (text-surface fallback; Nous prefers the in-app flow)."""
-    try:
-        from hermes_cli.nous_account import nous_portal_billing_url
-        return nous_portal_billing_url(None)
-    except Exception:
-        return "https://portal.nousresearch.com/billing"
+    """No Nous billing URL anymore (v1.0.0-xinyuan.2): the Nous billing page is gone."""
+    return None
 
 
 def _resolve_provider_link(slug: str, base_url: str) -> tuple[str, Optional[str]]:

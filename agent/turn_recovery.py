@@ -359,12 +359,12 @@ def _print_nous_401_diagnostics(agent: Any, api_error: Exception) -> None:
     except Exception:
         pass
     if not _print_nous_entitlement_guidance(agent, "Nous model access"):
-        _plines(agent, "   Most likely: Portal OAuth expired, account out of credits, or agent key revoked.")
+        _plines(agent, "   Most likely: provider auth expired, account out of credits, or agent key revoked.")
     _plines(
         agent,
         "   Troubleshooting:",
-        "     • Re-authenticate: hermes auth add nous",
-        "     • Check credits / billing: https://portal.nousresearch.com",
+        "     • Re-authenticate with your provider (hermes auth add <provider>)",
+        "     • Check credits / billing with your provider",
         f"     • Verify stored credentials: {display_hermes_home()}/auth.json",
         "     • Switch providers temporarily: /model <model> --provider openrouter",
     )
@@ -897,19 +897,19 @@ def _print_nonretryable_auth_guidance(
         else:  # nous
             _vlines(
                 agent,
-                "   💡 Nous Portal OAuth token was rejected (HTTP 401). Your token may be",
+                "   💡 Provider token was rejected (HTTP 401). Your token may be",
                 "      expired, revoked, or your account may be out of credits. To fix:",
-                "      1. Re-authenticate: hermes portal",
-                "      2. Check your portal account: https://portal.nousresearch.com",
+                "      1. Re-authenticate: hermes auth add <provider>",
+                "      2. Check your provider account and billing.",
             )
-            # ``:free`` is OpenRouter slug syntax; Nous Portal will reject the model
+            # ``:free`` is OpenRouter slug syntax; other providers reject the model
             # name even after a successful re-auth.
             if isinstance(model, str) and model.endswith(":free"):
                 _vlines(
                     agent,
                     f"      ⚠️  Note: `{model}` looks like an OpenRouter slug (`:free` suffix).",
-                    "         Nous Portal won't recognize that model name. Either switch to a",
-                    f"         Nous catalog model, or run `/model openrouter:{model}` to use OpenRouter.",
+                    "         Your provider won't recognize that model name. Either switch to a",
+                    f"         model it serves, or run `/model openrouter:{model}` to use OpenRouter.",
                 )
         return
     from agent.turn_failure_copy import discontinued_login_remedy, oauth_relogin_command

@@ -7,7 +7,6 @@ import { useI18n } from '@/i18n'
 import { X } from '@/lib/icons'
 import { evaluateRuntimeReadiness, type RuntimeReadinessResult } from '@/lib/runtime-readiness'
 import { applyAppearance, THEME_MODES } from '@/store/appearance-apply'
-import { freeTierSetupFailure } from '@/store/free-tier'
 import {
   $desktopOnboarding,
   completeDesktopOnboarding,
@@ -28,9 +27,7 @@ import {
 } from '@/store/setup-guide'
 import { $setupGuideOnboarding } from '@/store/shell-policy'
 import { useTheme } from '@/themes/context'
-import type { FreeTierStatus } from '@/types/hermes'
 
-import { setupFailureCopy } from './free-tier-setup-notice'
 import { GatewayAutostartCheckbox, useGatewayAutostartOffer } from './gateway-autostart-offer'
 
 /** A standing offer, not a modal: settings must stay usable during recovery or handoff. */
@@ -115,7 +112,6 @@ export function SetupGuide({ ctx }: { ctx: OnboardingContext }) {
   )
 
   const [runtime, setRuntime] = useState<RuntimeReadinessResult | null>(null)
-  const [free, setFree] = useState<FreeTierStatus | null>(null)
   const [busy, setBusy] = useState(false)
   const [checking, setChecking] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -126,15 +122,13 @@ export function SetupGuide({ ctx }: { ctx: OnboardingContext }) {
     setChecking(true)
 
     try {
-      const [readiness, status] = await Promise.allSettled([
-        evaluateRuntimeReadiness(request, { defaultReason: copy.providerNeeded }),
-        request<FreeTierStatus>('free_tier.status')
+      const [readiness] = await Promise.allSettled([
+        evaluateRuntimeReadiness(request, { defaultReason: copy.providerNeeded })
       ])
 
       setRuntime(readiness.status === 'fulfilled' ? readiness.value : null)
-      setFree(status.status === 'fulfilled' ? status.value : null)
 
-      const failures = [readiness, status].flatMap(result =>
+      const failures = [readiness].flatMap(result =>
         result.status === 'rejected'
           ? [result.reason instanceof Error ? result.reason.message : String(result.reason)]
           : []
@@ -181,24 +175,6 @@ export function SetupGuide({ ctx }: { ctx: OnboardingContext }) {
   }, [])
 
   const ready = runtime?.ready === true && runtime.source === 'runtime_check'
-  const failure = freeTierSetupFailure(free)
-
-  const provision = () =>
-    act(async () => {
-      // Never provision over an already working provider, including a rerun.
-      const current = await evaluateRuntimeReadiness(request)
-
-      if (!$setupGuideOnboarding.get()) {
-        return
-      }
-
-      if (!current.ready) {
-        await request('free_tier.provision')
-      }
-
-      await check()
-    })
-
   const finish = () =>
     act(async () => {
       const current = await evaluateRuntimeReadiness(request, { defaultReason: copy.providerNeeded })
@@ -211,14 +187,6 @@ export function SetupGuide({ ctx }: { ctx: OnboardingContext }) {
 
       if (!current.ready || current.source !== 'runtime_check') {
         return
-      }
-
-      if (free?.notice_pending) {
-        const ack = await request<{ acked: boolean }>('free_tier.ack_notice')
-
-        if (!ack.acked) {
-          throw new Error(t.freeTier.setupFailed.generic)
-        }
       }
 
       const active = captureOnboardingScope()
@@ -274,23 +242,7 @@ export function SetupGuide({ ctx }: { ctx: OnboardingContext }) {
           <div className="grid gap-4">
             <h2 className="font-medium">{copy.model}</h2>
             <ModelReadiness checking={checking} ready={ready} runtime={runtime} />
-            {failure && (
-              <p className="text-sm" role="alert">
-                {setupFailureCopy(failure, t.freeTier.setupFailed)}
-              </p>
-            )}
-            {!ready && free?.enabled === false && (
-              <p className="text-sm text-muted-foreground">{copy.freeUnavailable}</p>
-            )}
             <div className="flex flex-wrap gap-2">
-              {!ready && free?.enabled && (
-                <Button
-                  disabled={busy || checking || (failure !== null && !failure.retryable)}
-                  onClick={() => void provision()}
-                >
-                  {copy.freeModel}
-                </Button>
-              )}
               <Button disabled={busy} onClick={() => startManualOnboarding(null, scope)} variant="outline">
                 {copy.providers}
               </Button>

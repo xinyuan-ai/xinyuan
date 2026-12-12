@@ -1,6 +1,6 @@
 import { BROWSER_NATIVE_DIAL, buildHermesWebSocketUrl, cloudSignInIpcFacts, normalizeBasePath } from '@hermes/shared'
 
-import { cloudMachinesCopy } from '@/app/settings/cloud-machines-copy'
+import { cloudSignInCopy } from '@/lib/cloud-signin-copy'
 import type { HermesApiRequest } from '@/global'
 import { getRuntimeI18nLocale } from '@/i18n/runtime'
 import { readWebappSession, webappSignInRequired } from '@/lib/browser-launch-session'
@@ -50,7 +50,7 @@ export class CloudSignInRequiredError extends BrowserApiError {
     body = ''
   ) {
     super(409, body)
-    const copy = cloudMachinesCopy(getRuntimeI18nLocale())
+    const copy = cloudSignInCopy(getRuntimeI18nLocale())
     // The relay's `reason` (the portal's code) worded on its own; any other reads as scope.
     const known = reason === 'org_selection_required' || reason === 'portal_signin_required' ? reason : null
     this.message = known ? copy.errors[known] : copy.scopeRequiredHint

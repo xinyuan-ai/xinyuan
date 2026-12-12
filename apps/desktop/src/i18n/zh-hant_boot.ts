@@ -53,8 +53,7 @@ export const zhHantBoot = {
       cloudDownTitle: 'Nous Cloud 代理已停機',
       cloudDownDescription:
         '此閘道連線的 Nous 託管雲端代理正在回傳伺服器錯誤。無法在此處重新啟動——請檢查其狀態、切換至本機閘道，或取得支援。',
-      cloudDownHint: '使用下方按鈕開啟 Nous Portal（檢視執行個體狀態與操作）或加入 Discord 取得支援。',
-      cloudDownCheckPortal: '查看 Portal 狀態',
+      cloudDownHint: '使用下方按鈕加入 Discord 取得支援。',
       cloudDownDiscord: '在 Discord 取得協助',
       hideRecentLogs: '隱藏最近記錄',
       showRecentLogs: '顯示最近記錄',
@@ -79,13 +78,6 @@ export const zhHantBoot = {
   },
   butterbar: {
     goTo: (index, total) => `顯示第 ${index} 則通知，共 ${total} 則`,
-    legal: {
-      before: '使用 Xinyuan Agent 即表示受我們的',
-      terms: '服務條款',
-      between: '和',
-      privacy: '隱私權政策',
-      after: '約束。'
-    }
   },
   promptNotices: {
     legacySendUnconfirmed: '此伺服器無法確認這則訊息先前的傳送，它可能已經執行過。再次傳送前請先查看對話。',
@@ -357,11 +349,11 @@ export const zhHantBoot = {
     qwenOAuthDiscontinued:
       'Qwen OAuth 登入已停用。請在終端機執行此指令，選擇使用 API 金鑰的 Qwen 提供者，然後回來選擇「我已登入」：',
     signedIn: '我已登入',
+    signedInAsLabel: '已登入為',
     deviceCodeOpened: provider => `已在瀏覽器中開啟 ${provider}。請在那裡輸入此代碼：`,
     reopenVerification: '重新開啟驗證頁面',
     copy: '複製',
     defaultModel: '預設模型',
-    freeTier: '免費層',
     pro: 'Pro',
     free: '免費',
     price: (input, output) => `${input} 輸入 / ${output} 輸出 每 Mtok`,

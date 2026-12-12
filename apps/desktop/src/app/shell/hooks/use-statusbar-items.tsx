@@ -18,7 +18,6 @@ import { usePromptCacheStatusbarItem } from '@/app/shell/prompt-cache-statusbar'
 import { useSystemResourcesStatusbarItem } from '@/app/shell/system-resources-statusbar'
 import { useWorkspaceStatusbarItem } from '@/app/shell/workspace-statusbar-item'
 import { $paneVisible } from '@/components/pane-shell/tree/store'
-import { Badge } from '@/components/ui/badge'
 import { Codicon } from '@/components/ui/codicon'
 import { GlyphSpinner } from '@/components/ui/glyph-spinner'
 import type { DesktopUpdateStatus } from '@/global'
@@ -50,8 +49,6 @@ import { $backendTransitions, backendTransitionLabel, transitionProfileKey } fro
 import { $backendUpdateWait } from '@/store/backend-update-wait'
 import { $cloudOwnsUpdates } from '@/store/cloud-updates'
 import { shouldOfferLocalReveal } from '@/store/file-actions'
-import { $freeTierSignInOpen, $freeTierStatus, FREE_TIER_MODEL } from '@/store/free-tier'
-import { openFreeTierSignIn } from '@/store/free-tier-sign-in'
 import { $gateway } from '@/store/gateway'
 import { $activeGatewayProfile } from '@/store/profile'
 import { $profileRailVisible } from '@/store/profile-rail-prefs'
@@ -86,7 +83,7 @@ import {
   openUpdateOverlayFor,
   versionScopeKey
 } from '@/store/updates'
-import type { FreeTierStatus, StatusResponse, UsageStats } from '@/types/hermes'
+import type { StatusResponse, UsageStats } from '@/types/hermes'
 
 import { CRON_ROUTE, SETTINGS_ROUTE, WEBHOOKS_ROUTE } from '../../routes'
 import { STATUSBAR_WAITING, type StatusbarItem } from '../statusbar-controls'
@@ -199,11 +196,6 @@ function buildBackendVersionItem({
   return versionItem('backend', resolved, applying, copy.toggleBackendVersion)
 }
 
-/** The free model a trial runs on, named on the Sign in chip; null for a guest without the trial. */
-function freeTierTrialModel(status: FreeTierStatus | null): string | null {
-  return status?.available ? status.model || FREE_TIER_MODEL : null
-}
-
 /** Items the redesign retires: Cron (its Routines live on the rail, its dot is the alert) and the
  *  Command Center (its panels moved into Settings ▸ Usage and Settings ▸ System). */
 const RETIRED_IN_REDESIGN = new Set(['cron', 'command-center'])
@@ -230,7 +222,6 @@ export function useStatusbarItems({
 }: StatusbarItemsOptions) {
   const { t } = useI18n()
   const copy = t.shell.statusbar
-  const freeTierCopy = t.freeTier
   const primaryActiveSessionId = useStore($activeSessionId)
   const activeGatewayProfile = useStore($activeGatewayProfile)
   // What the button paints and flips is whether the terminal is ON SCREEN —
@@ -278,14 +269,6 @@ export function useStatusbarItems({
       .reduce((sum, [, items]) => sum + failedSubagentCount(items), 0)
   )
 
-  // Backend truth for the free-tier chip. Refreshed on the ambient status
-  // cadence (use-status-snapshot), never polled from here.
-  const freeTier = useStore($freeTierStatus)
-  // The chip is the standing invitation to sign in. It rests while a guided
-  // setup is running, so the chat the user is in has no second call to action,
-  // and comes back when the setup ends.
-  const freeTierSignInOpen = useStore($freeTierSignInOpen)
-  const trialModel = freeTierTrialModel(freeTier)
   const apiRequestScope = useStore($apiRequestScope)
   const updateStatus = useStore($updateStatus)
   const updateApply = useStore($updateApply)
@@ -652,31 +635,6 @@ export function useStatusbarItems({
         toggleLabel: copy.backend,
         variant: 'menu'
       },
-      {
-        // The model id is the quiet part; the sign-in is the action, so it is
-        // solid and set off by a gap instead of touching the label.
-        detail: (
-          <span className="inline-flex items-center gap-2">
-            {trialModel && <span className="font-mono text-[0.625rem] text-muted-foreground/70">{trialModel}</span>}
-            {/* The class merger drops Badge's own leading-none behind the size's
-                font-size class, so the badge grows to the inherited 1.5 leading and
-                overhangs an 11px label. Restating it here keeps it 11.6px tall. */}
-            <Badge className="leading-none" size="xs" variant="solid">
-              {freeTierCopy.signIn}
-            </Badge>
-          </span>
-        ),
-        // Shown while a guest identity exists (the trial, or apps without it): the
-        // identity carrying the connectors, and the persistent way in to the sign-in.
-        hidden: !freeTierSignInOpen,
-        icon: <Codicon name="account" size="0.75rem" />,
-        id: 'free-tier',
-        label: freeTierCopy.providerName,
-        onSelect: () => openFreeTierSignIn(),
-        title: trialModel ? freeTierCopy.statusLabel(trialModel) : freeTierCopy.providerName,
-        toggleLabel: copy.toggleFreeTier,
-        variant: 'action'
-      },
       workspaceItem,
       {
         className: cn(
@@ -726,9 +684,6 @@ export function useStatusbarItems({
       botsShowing,
       commandCenterOpen,
       copy,
-      trialModel,
-      freeTierSignInOpen,
-      freeTierCopy,
       gatewayMenuContent,
       gatewayClassName,
       gatewayHealth,

@@ -188,8 +188,8 @@ describe('connecting overlay vs recovery surface', () => {
 // until its socket opens, where no toast can show: the screen itself says the machine is waking.
 it('says "Waking <name>…" while a machine the window waits on is waking', async () => {
   const { notify, dismissNotification } = await import('@/store/notifications')
-  const { cloudMachinesCopy } = await import('@/app/settings/cloud-machines-copy')
-  const waking = cloudMachinesCopy('en').waking('Night owl')
+  const { cloudSignInCopy } = await import('@/lib/cloud-signin-copy')
+  const waking = cloudSignInCopy('en').waking('Night owl')
 
   $desktopBoot.set({ ...$desktopBoot.get(), phase: 'renderer.boot', progress: 4, running: true, visible: true })
   setGatewayState('connecting')

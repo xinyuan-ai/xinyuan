@@ -143,7 +143,6 @@ export const arOverrides = {
   butterbar: arBoot.butterbar,
   promptNotices: arBoot.promptNotices,
   keepAwakeOffer: arBoot.keepAwakeOffer,
-  freePlanLimit: arCommon.freePlanLimit,
   titlebar: arChrome.titlebar,
   keybinds: arChrome.keybinds,
   language: arSettings.language,
@@ -196,14 +195,6 @@ export const arOverrides = {
     behavior: 'كيف يتحدث إليك وكلاؤك وما يعرضونه في المحادثة.',
     projectsDiscovery: 'حيث يعمل وكلاؤك على هذا الكمبيوتر، والمجلدات التي يفحصها Xinyuan بحثًا عن المشاريع.'
   },
-  freeTier: {
-    offer: {
-      heading: 'واصل مع Xinyuan',
-      body: 'أنت تستخدم الحصة المجانية. إذا واصلت استخدام Xinyuan فستبدأ بمواجهة حدود الاستخدام. سجّل الدخول بحساب Nous مجاني للحصول على حصة أكبر.',
-      signIn: 'تسجيل الدخول',
-      notNow: 'ليس الآن'
-    }
-  }
 } satisfies TranslationOverrides
 
 export const ar = defineLocale(arOverrides)

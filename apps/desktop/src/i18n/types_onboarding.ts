@@ -50,11 +50,11 @@ export interface OnboardingTranslations {
   externalPending: (provider: string) => string
   qwenOAuthDiscontinued: string
   signedIn: string
+  signedInAsLabel: string
   deviceCodeOpened: (provider: string) => string
   reopenVerification: string
   copy: string
   defaultModel: string
-  freeTier: string
   pro: string
   free: string
   price: (input: string, output: string) => string

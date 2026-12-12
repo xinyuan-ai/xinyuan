@@ -10,14 +10,14 @@ export const deRedesign: RedesignOverlay = {
   connectorsPage: {
     dialog: {
       disconnectBody:
-        'Das Konto wird für alle Agenten getrennt, die dasselbe Nous-Konto verwenden, nicht nur für diesen Agenten. Sie können es jederzeit wieder verbinden.',
-      nousLine: 'Nous-Apps folgen Ihrem Konto, nicht dem Agenten.',
+        'Das Konto wird für alle Agenten getrennt, die dasselbe Konto verwenden, nicht nur für diesen Agenten. Sie können es jederzeit wieder verbinden.',
+      nousLine: 'Verbundene Apps folgen Ihrem Konto, nicht dem Agenten.',
       appSwitch: (name: string) => `Der Agent darf ${name} verwenden`,
       rulesSignIn: 'Melden Sie sich an, um festzulegen, was der Agent hier darf.'
     },
     accounts: {
       removeBody:
-        'Das verbundene Konto wird für alle Agenten entfernt, die dasselbe Nous-Konto verwenden, nicht nur für diesen Agenten. Ihre anderen Konten bleiben verbunden.'
+        'Das verbundene Konto wird für alle Agenten entfernt, die dasselbe Konto verwenden, nicht nur für diesen Agenten. Ihre anderen Konten bleiben verbunden.'
     },
     page: {
       noMatchBody: 'Keine Treffer. Fügen Sie Ihren eigenen MCP-Server hinzu, damit der Agent mehr Tools bekommt.'
@@ -1019,16 +1019,6 @@ export const deRedesign: RedesignOverlay = {
   },
   onboarding: {
     headerTitle: 'Richten wir Ihren Agenten ein'
-  },
-  freeTier: {
-    busyBody: wait =>
-      `Xinyuan konnte Ihre Anmeldung nicht abschließen, weil der Nous-Dienst ausgelastet ist. Versuchen Sie es in ${wait} erneut. Ihr Chat bleibt so lange erhalten.`,
-    unreachableBody:
-      'Xinyuan konnte den Nous-Dienst nicht erreichen, um Ihre Anmeldung abzuschließen. Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut. Ihr Chat bleibt erhalten.',
-    setupFailed: {
-      locked:
-        'Dieser Chat kann ohne Anmeldung nicht fortgesetzt werden. Melden Sie sich an oder legen Sie ein kostenloses Nous-Konto an, um weiterzumachen.'
-    }
   },
   interfaceMode: {
     hint: 'Ändert, was angezeigt wird, nicht was der Agent kann.',

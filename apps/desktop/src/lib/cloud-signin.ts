@@ -1,4 +1,4 @@
-import { cloudMachinesCopy } from '@/app/settings/cloud-machines-copy'
+import { cloudSignInCopy } from '@/lib/cloud-signin-copy'
 import { getRuntimeI18nLocale } from '@/i18n/runtime'
 import type { CloudSignInRequiredError } from '@/lib/browser-transport'
 import {
@@ -21,7 +21,7 @@ import { isAuxiliaryWindow } from '@/store/windows'
  * action: the Nous sign-in on that same gateway (`startCloudNousSignIn`).
  */
 
-const copy = () => cloudMachinesCopy(getRuntimeI18nLocale())
+const copy = () => cloudSignInCopy(getRuntimeI18nLocale())
 
 /** The sign-in prompt for a refused Nous login (one per machine; a repeat replaces it). Its button
  *  starts the sign-in and retires the prompt; the machine's next good answer retires it too. */

@@ -6,13 +6,16 @@
   only I/O primitives (cross-process flock, atomic 0o600 writes).
 - ``resolve_provider()`` picks the active provider via the documented priority chain.
 - ``OAUTH_PROVIDER_FLOWS`` maps each OAuth provider to its resolver/status builder; the flows live in
-  ``auth_nous``/``auth_codex``/``auth_xai``/``auth_qwen``/``auth_minimax``/``auth_openrouter`` and are
-  re-imported here so ``hermes_cli.auth.<name>`` stays the public/patchable surface."""
+  ``auth_codex``/``auth_xai``/``auth_qwen``/``auth_minimax``/``auth_openrouter`` and are
+  re-imported here so ``hermes_cli.auth.<name>`` stays the public/patchable surface.
+- Nous Portal OAuth was removed in v1.0.0-xinyuan.2: its engine is gone and
+  the names other modules import from here are "removed" stubs (see below)."""
 
 from __future__ import annotations
 
 from pm import install_hint
 import errno
+import hashlib
 import json
 import logging
 import os
@@ -53,21 +56,6 @@ from hermes_cli.auth_oauth_grants import (
     SINGLE_USE_REFRESH_POOL_PROVIDERS, _oauth_heal_clean_marks, _oauth_heal_notices,
     consume_oauth_heal_notices, heal_forked_single_use_oauth_grants,
     strip_cloned_single_use_oauth_grants, uses_single_use_refresh_grants)
-from hermes_cli.auth_nous import (
-    NOUS_SESSION_TERMINAL, NOUS_SESSION_UNKNOWN, NOUS_SESSION_VALID, _ALLOWED_NOUS_INFERENCE_HOSTS,
-    _agent_key_is_usable, _apply_nous_refreshed_tokens, _assert_nous_inference_jwt_usable,
-    _compute_nous_auth_status, _format_nous_entitlement_auth_error, _healed_nous_inference_url,
-    _login_nous, _merge_shared_nous_oauth_state, _migrate_stale_nous_portal_url,
-    _nous_device_code_login, _nous_inference_env_override, _nous_invoke_jwt_is_usable,
-    _nous_invoke_jwt_status, _nous_portal_base_url, _nous_portal_env_override, _nous_shared_store_lock,
-    _nous_shared_store_path, _pool_first_oauth_status, _quarantine_nous_oauth_state,
-    _quarantine_nous_pool_entries, _read_shared_nous_state, _refresh_access_token,
-    _refresh_nous_or_quarantine, _select_nous_invoke_jwt, _sync_nous_pool_from_auth_store,
-    _token_fingerprint, _try_import_shared_nous_state, _validate_nous_inference_url_from_network,
-    _write_shared_nous_state, fetch_nous_models, get_nous_auth_status_local,
-    get_nous_session_validity, persist_nous_credentials, refresh_nous_oauth_from_state,
-    resolve_nous_runtime_credentials, step_up_nous_billing_scope)
-nous_portal_base_url = _nous_portal_base_url
 from hermes_cli.auth_minimax import (
     _MINIMAX_OAUTH_ERROR_BODY_LIMIT, _login_minimax_oauth, _minimax_oauth_login, _minimax_pkce_pair,
     _minimax_poll_token, _minimax_post_form, _minimax_request_user_code,
@@ -84,6 +72,7 @@ from hermes_cli.auth_codex import (
     _codex_access_token_is_expiring, _codex_device_code_login, _codex_http_client,
     _codex_pool_rate_limit_status, _codex_quota_probe_cache, _codex_usage_probe_url,
     _import_codex_cli_tokens, _is_codex_rate_limit_shaped, _login_openai_codex,
+    _pool_entries,
     _probe_codex_quota_restored, _read_codex_tokens, _refresh_codex_auth_tokens,
     _refresh_expired_codex_probe_token, _save_codex_tokens, clear_codex_pool_quota_cooldowns,
     refresh_codex_oauth_pure, resolve_codex_catalog_credentials, resolve_codex_runtime_credentials)
@@ -94,10 +83,9 @@ from hermes_cli.auth_qwen import (
     _refresh_qwen_cli_tokens, _save_qwen_cli_tokens, get_qwen_auth_status,
     resolve_qwen_runtime_credentials)
 from hermes_cli.auth_constants import (
-    _decode_jwt_claims, AUTH_STORE_VERSION, AUTH_LOCK_TIMEOUT_SECONDS, DEFAULT_NOUS_PORTAL_URL,
-    DEFAULT_NOUS_INFERENCE_URL, DEFAULT_NOUS_CLIENT_ID, NOUS_BILLING_MANAGE_SCOPE,
-    DEFAULT_NOUS_SCOPE, NOUS_DEVICE_CODE_SOURCE, NOUS_AUTH_PATH_INVOKE_JWT,
-    ACCESS_TOKEN_REFRESH_SKEW_SECONDS, NOUS_INVOKE_JWT_MIN_TTL_SECONDS, DEFAULT_CODEX_BASE_URL,
+    _decode_jwt_claims, _ANON_PORTAL_URL, _ANON_WELCOME_URL, AUTH_STORE_VERSION, AUTH_LOCK_TIMEOUT_SECONDS,
+    ACCESS_TOKEN_REFRESH_SKEW_SECONDS, NOUS_INFERENCE_INVOKE_SCOPE, NOUS_INVOKE_JWT_MIN_TTL_SECONDS,
+    WELCOME_CLAIM_FLAG, DEFAULT_CODEX_BASE_URL,
     DEFAULT_XAI_OAUTH_BASE_URL, MINIMAX_OAUTH_CLIENT_ID, MINIMAX_OAUTH_SCOPE,
     MINIMAX_OAUTH_GLOBAL_BASE, MINIMAX_OAUTH_CN_BASE, MINIMAX_OAUTH_GLOBAL_INFERENCE,
     MINIMAX_OAUTH_CN_INFERENCE, MINIMAX_OAUTH_REFRESH_SKEW_SECONDS, DEFAULT_QWEN_BASE_URL,
@@ -106,7 +94,719 @@ from hermes_cli.auth_constants import (
     CODEX_ACCESS_TOKEN_REFRESH_SKEW_SECONDS, XAI_OAUTH_CLIENT_ID, XAI_OAUTH_SCOPE,
     XAI_ACCESS_TOKEN_REFRESH_SKEW_SECONDS, QWEN_ACCESS_TOKEN_REFRESH_SKEW_SECONDS,
     LMSTUDIO_NOAUTH_PLACEHOLDER,
-    ACTUAL_LOCAL_NOAUTH_PLACEHOLDER, CODEX_RATE_LIMITED_CODE, MODEL_RATE_LIMITED_CODE, AuthError, _nous_err, httpx)
+    ACTUAL_LOCAL_NOAUTH_PLACEHOLDER, CODEX_RATE_LIMITED_CODE, MODEL_RATE_LIMITED_CODE, AuthError, httpx)
+
+# ── Moved from the deleted Nous OAuth engine module (v1.0.0-xinyuan.2) ───────────────────────
+# Generic helpers the rest of the codebase still uses (JWT usability, env overrides,
+# the cross-profile shared store, pool-first OAuth status). The Nous OAuth engine
+# itself (login / refresh / runtime resolution) is gone; see the "removed" stubs below.
+
+
+def _token_fingerprint(token: Any) -> Optional[str]:
+    """Return a short hash fingerprint for telemetry without leaking token bytes."""
+    cleaned = token.strip() if isinstance(token, str) else ""
+    return hashlib.sha256(cleaned.encode("utf-8")).hexdigest()[:12] if cleaned else None
+
+
+def _oauth_trace(event: str, *, sequence_id: Optional[str] = None, **fields: Any) -> None:
+    if os.getenv("HERMES_OAUTH_TRACE", "").strip().lower() not in {"1", "true", "yes", "on"}:
+        return
+    payload: dict[str, Any] = {"event": event}
+    if sequence_id:
+        payload["sequence_id"] = sequence_id
+    payload.update(fields)
+    logger.info("oauth_trace %s", json.dumps(payload, sort_keys=True, ensure_ascii=False))
+
+
+def _iso_after(now: datetime, ttl_seconds: int) -> str:
+    """ISO timestamp *ttl_seconds* after *now* (UTC)."""
+    return datetime.fromtimestamp(now.timestamp() + ttl_seconds, tz=UTC).isoformat()
+
+
+def _nous_inference_host_allowed(hostname: Optional[str]) -> bool:
+    """Production hosts always; otherwise only the host the operator named in
+    ``NOUS_INFERENCE_BASE_URL``.
+
+    A non-production Portal's refresh response names that environment's inference gateway. The
+    Portal-returned value is network provenance, so it does not get bearer-receive authority on
+    its own — not even for a Nous-owned host: the operator's explicit override is the authority,
+    and the network value is accepted exactly when it agrees with it. Then the persisted endpoint,
+    the pricing scope and the proxy all follow the environment the operator chose, and the
+    per-turn "refusing inference URL host" warning stops.
+    """
+    if hostname in _ALLOWED_NOUS_INFERENCE_HOSTS:
+        return True
+    if not hostname:
+        return False
+    override = _nous_inference_env_override()
+    return override is not None and urlparse(override).hostname == hostname
+
+
+def _validate_nous_inference_url_from_network(url: Optional[str]) -> Optional[str]:
+    """Validate a Portal-returned inference URL against the host allowlist.
+
+    Defense-in-depth: a compromised refresh response (MITM, response injection) could otherwise
+    redirect every proxy request — bearing the user's inference JWT — to an attacker endpoint.
+    """
+    cleaned = url.strip() if isinstance(url, str) else ""
+    if not cleaned:
+        return None
+    try:
+        parsed = urlparse(cleaned)
+    except Exception:
+        return None
+    if parsed.scheme != "https":
+        logger.warning(
+            "nous: refusing non-https inference URL scheme %r from Portal response", parsed.scheme)
+        return None
+    if not _nous_inference_host_allowed(parsed.hostname):
+        logger.warning(
+            "nous: refusing inference URL host %r from Portal response "
+            "(not in allowlist); falling back to default",
+            parsed.hostname)
+        return None
+    return cleaned.rstrip("/")
+
+
+def _scoped_operator_override(*names: str) -> Optional[str]:
+    """The first set operator routing override among ``names`` (``NOUS_INFERENCE_BASE_URL``,
+    ``HERMES_PORTAL_BASE_URL`` / its ``NOUS_PORTAL_BASE_URL`` alias), resolved through the profile
+    secret scope, or None.
+
+    ``get_secret`` already reads ``os.environ`` for a single-profile process, so the only time it
+    raises is a multi-profile call that has lost its profile scope. That call has no authority to
+    route on the launch profile's value — returning the ambient env there would send a secondary's
+    tokens to the launch profile's Portal or inference host — so the override is simply absent.
+    Absent is not free: default routing then applies, so a non-production deployment's token is
+    spent against the production hosts. One WARNING per lost-scope event names the override; the
+    downstream "ignoring invalid portal_base_url" line never says which caller lost its scope.
+    """
+    from agent.secret_scope import UnscopedSecretError, get_secret
+    try:
+        for name in names:
+            value = get_secret(name)
+            if value:
+                return value
+        return None
+    except UnscopedSecretError:
+        logger.warning(
+            "nous: %s unreadable — no profile secret scope on a multiplexed call; treating the "
+            "override as absent (default routing applies). The caller needs a profile scope binding.",
+            "/".join(names))
+        return None
+
+
+def _nous_inference_env_override() -> Optional[str]:
+    """User-set ``NOUS_INFERENCE_BASE_URL`` override (trailing slash stripped) or None.
+
+    Documented dev/staging escape hatch; the env source is trusted, so unlike Portal-returned URLs
+    it is intentionally NOT gated by the network host allowlist. Read through the profile-aware
+    resolver so a multiplexed profile uses its own override and never inherits the default
+    profile's process-wide value (#65941).
+    """
+    return _optional_base_url(_scoped_operator_override("NOUS_INFERENCE_BASE_URL"))
+
+
+def _portal_env_override() -> Optional[str]:
+    """``HERMES_PORTAL_BASE_URL`` / ``NOUS_PORTAL_BASE_URL`` override or None.
+
+    Documented dev/staging escape hatch (e.g. hosted agents on the staging Portal). Trusted env
+    source: must NOT be gated by ``_NOUS_PORTAL_ALLOWED_HOSTS``, which rejects untrusted
+    NETWORK-provided values persisted to auth.json, not operator config. Read through the
+    profile secret scope like ``_nous_inference_env_override``: it is reached on every routed
+    turn (``_nous_effective_routing``), and a raw environ read would POST a multiplexed
+    secondary's refresh token to the DEFAULT profile's Portal.
+    """
+    return _optional_base_url(_scoped_operator_override("HERMES_PORTAL_BASE_URL", "NOUS_PORTAL_BASE_URL"))
+
+
+def _scope_values(raw_scope: Any) -> set[str]:
+    # OAuth token responses return a space-separated string; collections are kept for JWT ``scp``
+    # claims and older stored fixtures.
+    scopes: set[str] = set()
+    if isinstance(raw_scope, str):
+        scopes.update(part for part in raw_scope.replace(",", " ").split() if part.strip())
+    elif isinstance(raw_scope, (list, tuple, set, frozenset)):
+        scopes.update(*(_scope_values(item) for item in raw_scope if isinstance(item, str)))
+    return scopes
+
+
+def _nous_jwt_deadline(claims: dict[str, Any], obtained_at: Any = None) -> Optional[float]:
+    """When a JWT stops working, on THIS machine's clock (epoch seconds), or None without ``exp``.
+
+    ``exp`` is the issuer's clock. A PC clock running ahead read a fresh 15-minute token as already
+    expired and discarded every sign-in (#157720, #148580), so when the token carries ``iat`` and we
+    recorded when it arrived (``obtained_at``, local clock) the deadline is arrival + issued lifetime.
+    """
+    exp, iat = claims.get("exp"), claims.get("iat")
+    if not isinstance(exp, (int, float)):
+        return None
+    received = _parse_iso_timestamp(obtained_at)
+    if isinstance(iat, (int, float)) and received is not None and exp > iat:
+        return received + (float(exp) - float(iat))
+    return float(exp)
+
+
+def _nous_invoke_jwt_status(
+    token: Any, *, scope: Any = None, expires_at: Any = None, obtained_at: Any = None,
+    min_ttl_seconds: int = NOUS_INVOKE_JWT_MIN_TTL_SECONDS) -> Optional[str]:
+    """Return None when the token can be used for inference, else a reason. *obtained_at* is when
+    the token arrived (local clock), so expiry is judged by the token's lifetime, not the clock."""
+    claims = _decode_jwt_claims(token)
+    if not claims:
+        return "access_token_not_jwt"
+    scopes = (_scope_values(scope) | _scope_values(claims.get("scope"))
+              | _scope_values(claims.get("scp")))
+    if NOUS_INFERENCE_INVOKE_SCOPE not in scopes:
+        return "missing_inference_invoke_scope"
+    deadline = _nous_jwt_deadline(claims, obtained_at)
+    skew = max(0, int(min_ttl_seconds))
+    if deadline is not None:
+        return "invoke_jwt_expiring" if deadline <= (time.time() + skew) else None
+    return "invoke_jwt_expiry_unknown_or_expiring" if _is_expiring(expires_at, skew) else None
+
+
+def _nous_invoke_jwt_is_usable(
+    token: Any, *, scope: Any = None, expires_at: Any = None, obtained_at: Any = None,
+    min_ttl_seconds: int = NOUS_INVOKE_JWT_MIN_TTL_SECONDS) -> bool:
+    return _nous_invoke_jwt_status(
+        token, scope=scope, expires_at=expires_at, obtained_at=obtained_at,
+        min_ttl_seconds=min_ttl_seconds) is None
+
+
+def _nous_http_client(timeout_seconds: float, verify: Any) -> httpx.Client:
+    return httpx.Client(
+        timeout=httpx.Timeout(timeout_seconds), headers={"Accept": "application/json"},
+        verify=verify)
+
+
+def _agent_key_is_usable(state: dict[str, Any], min_ttl_seconds: int) -> bool:
+    key = state.get("agent_key")
+    return _nonempty_str(key) and _nous_invoke_jwt_is_usable(
+        key, scope=state.get("scope"), expires_at=state.get("agent_key_expires_at"),
+        obtained_at=state.get("agent_key_obtained_at"), min_ttl_seconds=max(0, int(min_ttl_seconds)))
+
+
+def _nous_shared_auth_dir() -> Path:
+    """Directory of the shared Nous token store: ``HERMES_SHARED_AUTH_DIR`` or ``<root>/shared/``.
+
+    Outside any named profile so all profiles share it (``hermes --profile X auth add nous --type
+    oauth`` one-tap imports it). Written on login AND every runtime refresh so the refresh_token
+    stays current across profiles; a stale token just falls back to device-code.
+    """
+    override = os.getenv("HERMES_SHARED_AUTH_DIR", "").strip()
+    if override:
+        return Path(override).expanduser()
+    from hermes_constants import get_default_hermes_root
+    return get_default_hermes_root() / "shared"
+
+
+def _nous_shared_store_path() -> Path:
+    path = _nous_shared_auth_dir() / NOUS_SHARED_STORE_FILENAME
+    # Seat belt (mirrors the _auth_file_path() guard): under pytest, refuse a path under the real
+    # user's Xinyuan root so a test that forgot HERMES_SHARED_AUTH_DIR fails loudly instead of
+    # corrupting cross-profile state.
+    if os.environ.get("PYTEST_CURRENT_TEST"):
+        from hermes_constants import get_default_hermes_root
+        real_home_shared = (
+            get_default_hermes_root() / "shared" / NOUS_SHARED_STORE_FILENAME).resolve(strict=False)
+        try:
+            resolved = path.resolve(strict=False)
+        except Exception:
+            resolved = path
+        if resolved == real_home_shared:
+            raise RuntimeError(
+                f"Refusing to touch real user shared Nous auth store during test run: "
+                f"{path}. Set HERMES_SHARED_AUTH_DIR to a tmp_path in your test fixture.")
+    return path
+
+
+@contextmanager
+def _nous_shared_store_lock(timeout_seconds: float = AUTH_LOCK_TIMEOUT_SECONDS):
+    """Cross-profile lock for the shared Nous OAuth store.
+
+    Lock ordering invariant: if both this and ``_auth_store_lock`` need to be held, acquire
+    ``_auth_store_lock`` FIRST. All runtime refresh paths follow this order.
+    """
+    try:
+        lock_path = _nous_shared_store_path().with_suffix(".lock")
+    except RuntimeError:
+        yield  # No HERMES_HOME yet (pre-setup): fall through without locking.
+        return
+    with _file_lock(
+        lock_path, _nous_shared_lock_holder, timeout_seconds,
+        f"Timed out waiting for shared Nous auth lock ({lock_path})"):
+        yield
+
+
+def _shared_lock_timeout(timeout_seconds: float) -> float:
+    return max(timeout_seconds + 5.0, AUTH_LOCK_TIMEOUT_SECONDS)
+
+
+def _nous_state_order(a: dict[str, Any], b: dict[str, Any]) -> Optional[int]:
+    """1 when *a* holds the later-ISSUED token pair than *b*, -1 the earlier, 0 tied, None unstamped.
+
+    The forked-grant heal's ordering (``auth_oauth_grants.oauth_pair_order``): JWT ``iat``, then
+    ``obtained_at`` (which also breaks an equal whole-second ``iat``); expiry only orders states
+    lacking an issue stamp, since a later rotation can carry a shorter TTL.
+    A side stamped only by expiry against one stamped only by issue time is a tie (no adopt, no
+    push); JWT states carry both claims, so they always order.
+    """
+    from hermes_cli.auth_oauth_grants import oauth_pair_order
+    return oauth_pair_order(a, b)
+
+
+def _same_known_nous_identity(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    """True when *a* and *b* are provably the same identity. An account whose access token carries no
+    JWT ``sub`` is UNKNOWN, never "the same" as another unknown one."""
+    identity = _nous_identity(a)
+    return identity[1] not in (None, "") and identity == _nous_identity(b)
+
+
+def _same_nous_grant(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    """True when *a* and *b* are provably rotations of one Portal grant: the access token's ``sid``
+    (the refresh session, stable across rotation, new on every approval) is known and equal."""
+    sid = _decode_jwt_claims(a.get("access_token")).get("sid")
+    return sid not in (None, "") and sid == _decode_jwt_claims(b.get("access_token")).get("sid")
+
+
+def _nous_shared_shape(src: dict[str, Any]) -> dict[str, Any]:
+    """The defaulted OAuth core (tokens + routing + expiry) shared across profiles."""
+    return {
+        "access_token": src.get("access_token"), "refresh_token": src.get("refresh_token"),
+        "token_type": src.get("token_type") or "Bearer",
+        "scope": src.get("scope") or NOUS_INFERENCE_INVOKE_SCOPE,
+        "client_id": src.get("client_id") or "",
+        "portal_base_url": src.get("portal_base_url") or _ANON_PORTAL_URL,
+        # A guest's route defaults to the welcome host: the paid host cross-refuses its JWT.
+        "inference_base_url": src.get("inference_base_url") or (
+            _ANON_WELCOME_URL if src.get("auth_method") == "anonymous" else ""),
+        "obtained_at": src.get("obtained_at"), "expires_at": src.get("expires_at"),
+        # WELCOME_CLAIM_FLAG travels too: an adopted connector guest that lost it would read as pre-trial.
+        **{k: src[k] for k in ("grant_obtained_at", "refresh_expires_at", "auth_method", "account_tier",
+                               "anon_token", "user_id", "org_id", "connectors_token",
+                               WELCOME_CLAIM_FLAG)
+           if src.get(k) not in (None, "")}}
+
+
+def _nous_identity(state: dict[str, Any]) -> tuple[str, Any]:
+    """Who a Nous state is: the guest's ``anon_`` credential, else the account's JWT subject (which,
+    unlike the refresh token, survives a refresh)."""
+    from hermes_cli.anon_auth import is_guest_state
+    if is_guest_state(state):
+        return "guest", state.get("anon_token")
+    return "account", _decode_jwt_claims(state.get("access_token")).get("sub")
+
+
+def _shared_copy_is_newer(held: Optional[dict[str, Any]], state: dict[str, Any], *, same: bool) -> bool:
+    """True when the shared store already holds a NEWER copy of *state*'s account (a renewal never
+    rolls it back to an older, possibly already-redeemed refresh token)."""
+    from hermes_cli.anon_auth import is_guest_state
+    if held is None or is_guest_state(state):
+        return False
+    copy = held if same else held.get(_SHARED_RENEWAL_KEY)
+    if not isinstance(copy, dict) or not _same_known_nous_identity(copy, state):
+        return False
+    return _nous_state_order(copy, state) == 1
+
+
+def _write_shared_nous_state(state: dict[str, Any], *, renewal: bool) -> None:
+    from hermes_cli.guest_handoff import note_replacement
+    """Persist a minimal copy of the Nous OAuth state to the shared store.
+
+    The store holds one identity, which profiles adopt or import. Only a sign-in (or a mint) changes
+    it, so only a sign-in can replace a guest there. A *renewal* (a token refresh) of another
+    identity is kept beside it under ``renewal``: siblings on that account read their next
+    single-use refresh token from there (``_merge_shared_nous_oauth_state``).
+    Best-effort: failures are logged and swallowed; per-profile auth.json stays the source of truth.
+    """
+    refresh_token = state.get("refresh_token")
+    # Nothing worth sharing without refresh material: an OAuth refresh_token (with its access token),
+    # or a guest's anon_ credential, which is the whole identity and may not have been exchanged yet.
+    is_guest = _nonempty_str(state.get("anon_token"))
+    if not is_guest and not (_nonempty_str(refresh_token) and _nonempty_str(state.get("access_token"))):
+        return
+    shared = {
+        "_schema": 1, **_nous_shared_shape(state),
+        "updated_at": datetime.now(UTC).isoformat()}
+    try:
+        with _nous_shared_store_lock():
+            path = _nous_shared_store_path()
+            held = _read_shared_nous_state()
+            same = held is not None and _nous_identity(held) == _nous_identity(state)
+            if renewal and _shared_copy_is_newer(held, state, same=same):
+                _oauth_trace(
+                    "nous_shared_store_write_skipped_older", path=str(path),
+                    refresh_token_fp=_token_fingerprint(refresh_token))
+                return
+            if renewal and held is not None and not same:
+                shared = {**held, _SHARED_RENEWAL_KEY: _nous_shared_shape(state)}
+            else:
+                note_replacement(held, state)
+                if same and _SHARED_RENEWAL_KEY in held:
+                    shared[_SHARED_RENEWAL_KEY] = held[_SHARED_RENEWAL_KEY]
+            _save_private_json(path, shared, sort_keys=True)
+        _oauth_trace(
+            "nous_shared_store_written", path=str(path),
+            refresh_token_fp=_token_fingerprint(refresh_token))
+    except Exception as exc:
+        # WARNING, not DEBUG: a store that is never written leaves every profile on its own
+        # rotating refresh token, and siblings then revoke each other with no trace in the logs.
+        logger.warning("Failed to write shared Nous auth store: %s", exc)
+
+
+def _read_shared_nous_state() -> Optional[dict[str, Any]]:
+    """Shared Nous OAuth state when present and well-formed, else None.
+
+    None (missing / unreadable / malformed / lacking tokens) means "fall through to device-code".
+    """
+    try:
+        path = _nous_shared_store_path()
+    except RuntimeError:
+        return None  # Test seat belt tripped — treat as missing
+    if not path.is_file():
+        return None
+    try:
+        payload = json.loads(read_store_text(path))
+    except (OSError, ValueError) as exc:
+        logger.debug("Shared Nous auth store at %s is unreadable: %s", path, exc)
+        return None
+    if not isinstance(payload, dict):
+        return None
+    has_tokens = _nonempty_str(payload.get("anon_token")) or (
+        _nonempty_str(payload.get("access_token")) and _nonempty_str(payload.get("refresh_token")))
+    return payload if has_tokens else None
+
+
+def _clear_shared_nous_state(reason: str) -> None:
+    """Remove the shared Nous OAuth store after a terminal token failure."""
+    try:
+        with _nous_shared_store_lock():
+            _nous_shared_store_path().unlink(missing_ok=True)
+        _oauth_trace("nous_shared_store_cleared", reason=reason)
+    except Exception as exc:
+        logger.debug("Failed to clear shared Nous auth store: %s", exc)
+
+
+def _quarantine_forensics(state: dict[str, Any], error: AuthError, reason: str) -> dict[str, Any]:
+    """Redaction-safe forensic record for a quarantine: fingerprints, sizes and booleans only.
+
+    NEVER include a raw token/agent_key (credential-shaped literals get corrupted in logs). The
+    12-char SHA-256 prefix correlates to NAS's refreshTokenHash without leaking the secret;
+    provenance is client_id + agent_key_id (Nous state has no session_id).
+    """
+    forensic: dict[str, Any] = {
+        "reason": reason, "error_code": error.code, "client_id": state.get("client_id"),
+        "agent_key_id": state.get("agent_key_id"),
+        "refresh_token_fp": _token_fingerprint(state.get("refresh_token"))}
+    # On-disk integrity of the auth store at the moment of quarantine.
+    try:
+        auth_path = _auth_file_path()
+        forensic["auth_json_path"] = str(auth_path)
+        try:
+            st = os.stat(auth_path)
+            forensic.update(
+                auth_json_size=st.st_size, auth_json_mtime=st.st_mtime, auth_json_exists=True)
+        except FileNotFoundError:
+            forensic["auth_json_exists"] = False
+    except Exception as exc:  # pragma: no cover - never let logging break quarantine
+        forensic["auth_json_stat_error"] = repr(exc)
+    # Was the token already past its own expiry when it was rejected?
+    already_expired: Optional[bool] = None
+    expires_at_raw = state.get("expires_at")
+    if isinstance(expires_at_raw, str) and expires_at_raw:
+        try:
+            parsed = datetime.fromisoformat(expires_at_raw)
+            already_expired = (parsed.replace(tzinfo=parsed.tzinfo or UTC)
+                               < datetime.now(UTC))
+        except ValueError:
+            already_expired = None
+    forensic["token_already_expired"] = already_expired
+    return forensic
+
+
+def _quarantine_nous_oauth_state(state: dict[str, Any], error: AuthError, *, reason: str) -> None:
+    """Keep routing metadata but remove dead OAuth material so it is not replayed.
+
+    Only for terminal errors (``*_refresh_failed`` = HTTP 400/401/403 invalid_grant / revoked /
+    refresh_token_reused; ``*_auth_missing_refresh_token``), all ``relogin_required=True`` —
+    transient 429/5xx never quarantine.
+    """
+    # Forensics BEFORE clearing token material: a hosted agent quarantined here is otherwise only
+    # visible as a later "No access token found" WARNING, too late to root-cause. Managed log
+    # drains may be WARNING-only, so this MUST be logger.warning.
+    logger.warning(
+        "Nous OAuth state quarantined (terminal auth death): %s",
+        json.dumps(_quarantine_forensics(state, error, reason), sort_keys=True, ensure_ascii=False))
+    for key in (*_FLAT_OAUTH_TOKEN_KEYS, *_NOUS_EMPTY_AGENT_KEY_FIELDS):
+        state.pop(key, None)
+    state["last_auth_error"] = _last_auth_error_marker("nous", error, reason=reason)
+    _clear_shared_nous_state(reason)
+    invalidate_nous_auth_status_cache()
+
+
+def _quarantine_nous_pool_entries(
+    auth_store: dict[str, Any], error: AuthError, *, reason: str) -> bool:
+    """Remove singleton-seeded Nous pool entries that contain dead OAuth state."""
+    entries = _pool_entries(auth_store, "nous")
+    if entries is None:
+        return False
+    singleton_sources = {"device_code", "manual:device_code"}
+    retained = [
+        e for e in entries if not (isinstance(e, dict) and e.get("source") in singleton_sources)]
+    removed = len(retained) != len(entries)
+    if removed:
+        auth_store["credential_pool"]["nous"] = retained
+        _oauth_trace("nous_pool_device_code_quarantined", reason=reason, error_code=error.code)
+    return removed
+
+
+def _pool_first_oauth_status(
+    provider_id: str, *, is_expiring: Callable[[str, int], bool], auth_mode: str,
+    resolve: Callable[[], dict[str, Any]],
+    on_pool_miss: Optional[Callable[[], Optional[dict[str, Any]]]] = None) -> dict[str, Any]:
+    """Status snapshot for a store-backed OAuth provider (Codex, xAI).
+
+    Pool first (where `hermes auth` / `hermes model` store device_code tokens), then
+    *on_pool_miss* for a pool-derived degraded status, then the legacy state via *resolve*.
+
+    The pool read is an observation (``peek``), not a lease: ``select()`` refreshes an expiring
+    single-use token and, when that speculative POST fails transiently, benches the entry with a
+    persisted cooldown — every credential-gated listing (``/model`` picker, doctor) then shows the
+    provider as unconfigured while the runtime resolver still serves it. Refreshing stays with the
+    runtime resolver reached through *resolve*, whose failures persist nothing.
+    """
+    try:
+        from agent.credential_pool import load_pool
+        pool = load_pool(provider_id)
+        if pool and pool.has_credentials():
+            entry = pool.peek()
+            if entry is not None:
+                api_key = (
+                    getattr(entry, "runtime_api_key", None) or getattr(entry, "access_token", ""))
+                if api_key and not is_expiring(api_key, 0):
+                    return {
+                        "logged_in": True, "auth_store": str(_auth_file_path()),
+                        "last_refresh": getattr(entry, "last_refresh", None),
+                        "auth_mode": auth_mode,
+                        "source": f"pool:{getattr(entry, 'label', 'unknown')}", "api_key": api_key,
+                        # The host this entry's key belongs to, so a caller never pairs it with
+                        # another provider default (#121486).
+                        "base_url": str(getattr(entry, "runtime_base_url", None)
+                                        or getattr(entry, "base_url", None) or "").rstrip("/")}
+            if on_pool_miss is not None and (degraded := on_pool_miss()):
+                return degraded
+    except Exception:
+        pass
+    try:
+        creds = resolve()
+        return {
+            "logged_in": True, "auth_store": str(_auth_file_path()),
+            "last_refresh": creds.get("last_refresh"),
+            "auth_mode": creds.get("auth_mode"), "source": creds.get("source"),
+            "api_key": creds.get("api_key"), "base_url": creds.get("base_url") or ""}
+    except AuthError as exc:
+        return {"logged_in": False, "auth_store": str(_auth_file_path()), "error": str(exc)}
+
+
+def _terminal_quarantine_marker(state: dict[str, Any]) -> Optional[dict[str, Any]]:
+    """The persisted ``last_auth_error`` when it is a terminal quarantine with no credential left.
+
+    Only terminal while there is no usable credential: if a later login repopulated tokens the stale
+    marker must not keep reporting terminal.
+    """
+    last_err = state.get("last_auth_error")
+    if (isinstance(last_err, dict) and last_err.get("relogin_required")
+            and not (state.get("access_token") or state.get("refresh_token"))):
+        return last_err
+    return None
+
+
+def nous_refresh_expires_at(token_data: dict[str, Any], now: datetime) -> Optional[str]:
+    """The refresh-session horizon a token response reports (``refresh_token_expires_in``), as ISO.
+
+    Optional metadata, read after the Portal has already redeemed the old refresh token: an absent,
+    malformed or out-of-range value is ``None`` (ignored), never an error that would lose the
+    rotated token before it is saved."""
+    reported = token_data.get("refresh_token_expires_in")
+    if reported is None or isinstance(reported, bool):
+        return None
+    ttl = _coerce_ttl_seconds(reported)
+    return _iso_after(now, ttl) if 0 < ttl <= _NOUS_REFRESH_HORIZON_MAX_SECONDS else None
+
+
+_ALLOWED_NOUS_INFERENCE_HOSTS: frozenset[str] = frozenset({
+    "inference-api.nousresearch.com",
+    # Free-tier (anonymous) host: serves the single ``nous/welcome`` model.
+    "welcome-api.nousresearch.com"})
+
+
+NOUS_SHARED_STORE_FILENAME = "nous_auth.json"
+
+
+_nous_shared_lock_holder = threading.local()
+
+
+_NOUS_SHARED_STATE_KEYS = (
+    "access_token", "refresh_token", "token_type", "scope", "client_id", "portal_base_url",
+    "inference_base_url", "obtained_at", "expires_at",
+    # The device-code grant's own approval time; rotates with the grant, never with the token.
+    "grant_obtained_at",
+    # The Portal's refresh-session horizon from the last token response.
+    "refresh_expires_at",
+    # Guest (``auth_method: anonymous``) identity: the ``anon_`` credential is the refresh material.
+    "auth_method", "account_tier", "anon_token", "user_id", "org_id")
+
+
+_SHARED_RENEWAL_KEY = "renewal"
+
+
+_NOUS_EMPTY_AGENT_KEY_FIELDS: dict[str, Any] = {
+    "agent_key": None, "agent_key_id": None, "agent_key_expires_at": None,
+    "agent_key_expires_in": None, "agent_key_reused": None, "agent_key_obtained_at": None}
+
+
+_NOUS_REFRESH_HORIZON_MAX_SECONDS = 10 * 366 * 86400
+
+
+# ── Nous sign-in removed (v1.0.0-xinyuan.2) ───────────────────────────────────────────────────
+#
+# The deleted Nous OAuth engine module (device-code login, token refresh,
+# grant-expiry bookkeeping, runtime credential resolution) is deleted. What stays in this module:
+# (a) generic helpers other providers / the dormant anonymous-guest machinery still use (JWT
+# usability checks, the cross-profile shared-store file, the pool-first status builder — moved
+# above from that module verbatim, modulo the deleted Nous defaults);
+# (b) thin "removed" stubs below, so the many call sites that import these names from
+# ``hermes_cli.auth`` keep importing and degrade to "no Nous credentials" instead of crashing
+# on a dead import. No stub touches the network or the Portal.
+
+_ANON_PORTAL_FALLBACK = _ANON_PORTAL_URL  # alias kept for readability below
+
+
+def _portal_base_url_for_state(state: dict[str, Any]) -> str:
+    """Portal base URL for an already-stored state: operator override wins outright, else the
+    stored (allowlist-gated) value, else the anonymous-guest portal host. Renamed from
+    Only the dormant guest exchange still reads it — no sign-in
+    ever mints a new state through here."""
+    env_portal_override = _portal_env_override()
+    if env_portal_override:
+        return env_portal_override.rstrip("/")
+    portal_base_url = _optional_base_url(state.get("portal_base_url")) or _ANON_PORTAL_URL
+    portal_base_url = portal_base_url.rstrip("/")
+    host = urlparse(portal_base_url).hostname
+    if host and host not in _NOUS_PORTAL_ALLOWED_HOSTS:
+        logger.warning(
+            "auth: ignoring invalid portal_base_url %r (host %r not in allowlist), using default",
+            portal_base_url, host)
+        return _ANON_PORTAL_URL
+    return portal_base_url
+
+
+def nous_grant_expiring(state: Any) -> bool:
+    """No Nous grant can exist anymore, so no grant is ever expiring."""
+    return False
+
+
+def resolve_nous_runtime_credentials(*args: Any, **kwargs: Any) -> dict[str, Any]:
+    """Removed: Nous sign-in is gone, so there are no Nous runtime credentials to resolve."""
+    return {}
+
+
+def _nous_auth_removed_status() -> dict[str, Any]:
+    return {"logged_in": False, "provider": "nous",
+            "error": "Nous sign-in has been removed in this build.",
+            "error_code": "nous_signin_removed"}
+
+
+def get_nous_auth_status_local() -> dict[str, Any]:
+    """Refresh-free Nous snapshot: always logged out (sign-in removed)."""
+    return _nous_auth_removed_status()
+
+
+def get_nous_auth_status() -> dict[str, Any]:
+    """Nous status snapshot: always logged out (sign-in removed)."""
+    return _nous_auth_removed_status()
+
+
+def invalidate_nous_auth_status_cache() -> None:
+    """No-op: there is no Nous status memo anymore."""
+    return None
+
+
+def get_nous_session_validity() -> str:
+    """No Nous session exists anymore; "unknown" is the neutral NAS health-sweep value."""
+    return "unknown"
+
+
+def persist_nous_credentials(creds: dict[str, Any], *, label: Optional[str] = None) -> Any:
+    """Removed: persisting a Nous credential is no longer possible."""
+    raise AuthError("Nous sign-in has been removed in this build.", provider="nous",
+                    code="nous_signin_removed")
+
+
+def fetch_nous_models(
+    *, inference_base_url: str = "", api_key: str = "", timeout_seconds: float = 15.0,
+    verify: bool | str = True) -> list[str]:
+    """Removed: the Nous model catalog is no longer fetched live."""
+    return []
+
+
+def refresh_nous_oauth_from_state(
+    state: dict[str, Any], *, timeout_seconds: float = 15.0, force_refresh: bool = False,
+    on_state_update: Any = None) -> dict[str, Any]:
+    """Removed: no refresh is possible, so the state is returned unchanged."""
+    return state
+
+
+def _login_nous(args: Any, pconfig: Any) -> None:
+    """Removed: the Nous device-code login no longer exists."""
+    raise AuthError("Nous sign-in has been removed in this build.", provider="nous",
+                    code="nous_signin_removed")
+
+
+def _nous_device_code_login(*args: Any, **kwargs: Any) -> Any:
+    """Removed: the Nous device-code login no longer exists."""
+    raise AuthError("Nous sign-in has been removed in this build.", provider="nous",
+                    code="nous_signin_removed")
+
+
+def _merge_shared_nous_oauth_state(state: dict[str, Any]) -> bool:
+    """Removed: there is no shared Nous OAuth state left to merge."""
+    return False
+
+
+def _try_import_shared_nous_state(*, timeout_seconds: float = 15.0) -> Optional[dict[str, Any]]:
+    """Removed: a shared Nous credential can no longer be rehydrated."""
+    return None
+
+
+def _sync_nous_pool_from_auth_store() -> None:
+    """Removed: there is no Nous pool state left to sync."""
+    return None
+
+
+def _migrate_stale_portal_url(providers: dict[str, Any]) -> None:
+    """Removed: the stale-portal migration is a no-op (no Nous provider state is read)."""
+    return None
+
+
+def resolve_nous_access_token(
+    *,
+    timeout_seconds: float = 15.0,
+    insecure: Optional[bool] = None,
+    ca_bundle: Optional[str] = None,
+    refresh_skew_seconds: int = ACCESS_TOKEN_REFRESH_SKEW_SECONDS) -> str:
+    """Removed: no Nous Portal access token can be resolved anymore."""
+    raise AuthError("Nous sign-in has been removed in this build.", provider="nous",
+                    code="nous_signin_removed")
+
+
+# Token memo slots kept (unused by the removed resolver) so existing cache-pop call sites
+# (``hermes_cli.guest_handoff``) keep working.
+_RESOLVE_TOKEN_CACHE_LOCK = threading.Lock()
+_RESOLVE_TOKEN_CACHE: dict[str, tuple[float, str]] = {}
+_RESOLVE_TOKEN_CACHE_TTL_S = 5.0
+
 
 logger = logging.getLogger(__name__)
 
@@ -175,10 +875,10 @@ def _api_key_provider(
 # row is ``_api_key_provider(id, name, inference_base_url, api_key_env_vars[, base_url_env_var
 # [, auth_type]])``; OAuth / bespoke rows are full ``ProviderConfig`` objects.
 _REGISTRY_ROWS: tuple[Any, ...] = (
-    ProviderConfig(
-        "nous", "Nous Portal", "oauth_device_code", portal_base_url=DEFAULT_NOUS_PORTAL_URL,
-        inference_base_url=DEFAULT_NOUS_INFERENCE_URL, client_id=DEFAULT_NOUS_CLIENT_ID,
-        scope=DEFAULT_NOUS_SCOPE),
+    # Xinyuan relay (yuangeluyou.com/v1): the only default provider in this build.
+    # API-key provider; the key + base URL are editable in Settings → Providers
+    # (desktop XinyuanApiForm) and via XINYUAN_API_KEY / XINYUAN_BASE_URL.
+    ("xinyuan", "Xinyuan", "https://yuangeluyou.com/v1", ("XINYUAN_API_KEY",), "XINYUAN_BASE_URL"),
     ProviderConfig("openai-codex", "OpenAI Codex", "oauth_external", inference_base_url=DEFAULT_CODEX_BASE_URL),
     ("openai-api", "OpenAI API", "https://api.openai.com/v1", ("OPENAI_API_KEY",), "OPENAI_BASE_URL"),
     ProviderConfig(
@@ -462,8 +1162,6 @@ def format_auth_error(error: Exception) -> str:
 
         return f"{error} Run `hermes {profile_cli_selector()}model` to re-authenticate."
     if error.code in _ENTITLEMENT_ERROR_CODES:
-        if error.provider == "nous":
-            return _format_nous_entitlement_auth_error(error)
         generic = _GENERIC_ENTITLEMENT_MESSAGES.get(error.code)
         if generic:
             return generic
@@ -752,15 +1450,12 @@ def _load_auth_store(auth_file: Optional[Path] = None) -> dict[str, Any]:
     if isinstance(raw, dict) and (
         isinstance(raw.get("providers"), dict) or isinstance(raw.get("credential_pool"), dict)):
         raw.setdefault("providers", {})
-        if isinstance(raw.get("providers"), dict):
-            _migrate_stale_nous_portal_url(raw["providers"])
         return raw
 
     if isinstance(raw, dict) and isinstance(raw.get("systems"), dict):  # legacy "systems" format
-        systems = raw["systems"]
-        providers = {"nous": systems["nous_portal"]} if "nous_portal" in systems else {}
-        return {**_empty_auth_store(), "providers": providers,
-                "active_provider": "nous" if providers else None}
+        # v1.0.0-xinyuan.2: the legacy "systems" container held only the removed Nous provider,
+        # so it migrates to an empty provider set.
+        return {**_empty_auth_store(), "providers": {}, "active_provider": None}
     return _empty_auth_store()
 
 
@@ -1180,24 +1875,6 @@ def get_provider_auth_state(provider_id: str) -> Optional[dict[str, Any]]:
     return _load_provider_state(_load_auth_store(), provider_id)
 
 
-def nous_token_has_billing_scope() -> bool:
-    """Return True if the currently-held Nous token carries ``billing:manage``.
-
-    Reads the persisted ``scope`` string saved at login (``_save_provider_state``
-    stores ``token_data.get("scope") or scope``). A space-delimited match. Used by
-    the lazy step-up: if False, the first billing call will 403 ``insufficient_scope``
-    anyway, but checking up front lets a surface skip a doomed round-trip.
-    """
-    try:
-        state = get_provider_auth_state("nous") or {}
-    except Exception:
-        return False
-    scope = state.get("scope")
-    if not isinstance(scope, str):
-        return False
-    return NOUS_BILLING_MANAGE_SCOPE in scope.split()
-
-
 def get_active_provider() -> Optional[str]:
     """Return the currently active provider ID from auth store."""
     return _load_auth_store().get("active_provider")
@@ -1607,16 +2284,12 @@ def resolve_provider(
 
     "auto" priority (explicit intent beats a stale OAuth login): 1. CLI api_key/base_url ->
     "openrouter"; 2. config.yaml ``model.provider``; 3. OPENROUTER_API_KEY (or an sk-or- key in
-    OPENAI_API_KEY) -> "openrouter"; 4. OpenRouter pool; 5. provider env keys; 6. auth.json ``active_provider``;
-    7. Nous free tier when a claimed guest exists on the desktop's local backend (never created here);
-    8. AWS Bedrock chain; 9. AuthError(no_provider_configured).
+    OPENAI_API_KEY) -> "openrouter"; 4. OpenRouter pool; 5. provider env keys, scanned in
+    registry order — ``xinyuan`` is first, so XINYUAN_API_KEY makes the Xinyuan relay the
+    default; 6. auth.json ``active_provider``; 7. AWS Bedrock chain; 8. AuthError(no_provider_configured).
 
-    ``skip_free_tier`` hides rungs 6-for-a-free-tier-identity and 7: the boot bootstrap asks
-    "what would carry inference if the free tier did not exist?" to decide whether a fresh identity
-    may become ``active_provider``.
-
-    1. 3. 4. 5. Provider-specific API keys (GLM, Kimi, MiniMax, ...) -> that provider 7. 8. Error (no
-    provider configured) See #29285.
+    v1.0.0-xinyuan.2: the Nous free tier rung is gone (``anon_auth.free_inference_active``
+    is always False now); ``skip_free_tier`` is kept for call compatibility.
     """
     normalized = (requested or "auto").strip().lower()
     normalized = _plugin_aliases().get(normalized, normalized)
@@ -1662,21 +2335,9 @@ def resolve_provider(
                 _oauth_active)
         return _oauth_active
 
-    # Nous free tier, when this guest claimed the welcome trial and this is the desktop's local
-    # backend (``anon_auth.free_inference_active``). This rung sits ABOVE the Bedrock
-    # chain on purpose: every rung above this line is explicit user intent (CLI creds, config, env
-    # keys, a sign-in); the boto chain below is implicit host state, and a leftover ~/.aws profile
-    # used to win the first turn of a fresh install (NS-829). The rung never CREATES the identity:
-    # only the desktop's trial claim does (welcome_trial), so provider resolution stays free of network.
-    if not skip_free_tier:
-        try:
-            from hermes_cli.anon_auth import free_inference_active
-            if free_inference_active():
-                return "nous"
-        except Exception as exc:
-            logger.debug("free tier check during provider resolution skipped: %s", exc)
+    # v1.0.0-xinyuan.2: the Nous free-tier rung is removed (no anonymous free tier).
     # AWS Bedrock via the boto3 credential chain (IAM roles, SSO, env vars): implicit host state,
-    # below explicit keys and below the free tier.
+    # below explicit keys.
     try:
         from agent.bedrock_adapter import has_aws_credentials
         from hermes_cli.anon_auth import on_local_desktop_backend  # a laptop: no EC2 metadata lookup
@@ -1685,9 +2346,9 @@ def resolve_provider(
     except ImportError:
         pass  # boto3 not installed
     raise AuthError(no_provider_message_for_profile() or (
-        "Hermes is not connected to any AI provider yet. Run `hermes model` to pick one, type `/login` in chat, "
-        f"or add a key with `hermes auth add <provider>`. (Advanced: put an API key such as OPENROUTER_API_KEY in "
-        f"{display_hermes_home()}/.env.)"),
+        "Hermes is not connected to any AI provider yet. Run `hermes model` to pick one, "
+        f"or add a key with `hermes auth add <provider>` (Xinyuan: XINYUAN_API_KEY). (Advanced: put an API key "
+        f"such as XINYUAN_API_KEY in {display_hermes_home()}/.env.)"),
         code="no_provider_configured")
 
 
@@ -1773,99 +2434,8 @@ _RESOLVE_TOKEN_CACHE: dict[str, tuple[float, str]] = {}
 _RESOLVE_TOKEN_CACHE_TTL_S = 5.0
 
 
-def resolve_nous_access_token(
-    *,
-    timeout_seconds: float = 15.0,
-    insecure: Optional[bool] = None,
-    ca_bundle: Optional[str] = None,
-    refresh_skew_seconds: int = ACCESS_TOKEN_REFRESH_SKEW_SECONDS) -> str:
-    """Refresh-aware Nous Portal token for managed tool gateways, connectors and account reads, never
-    the free model: a guest gets a live held token, else a connectors-only mint NAS never challenges.
-    Only a NAS from before hermes-portal#1516 challenges that mint; it is worked here as before."""
-    from hermes_cli.anon_challenge import run_with_challenge
-    return run_with_challenge(lambda: _resolve_nous_access_token(
-        timeout_seconds=timeout_seconds, insecure=insecure, ca_bundle=ca_bundle,
-        refresh_skew_seconds=refresh_skew_seconds))
 
 
-def _resolve_nous_access_token(
-    *,
-    timeout_seconds: float,
-    insecure: Optional[bool],
-    ca_bundle: Optional[str],
-    refresh_skew_seconds: int) -> str:
-    # Only a default-TLS resolution is memoised; error paths never populate the memo.
-    memoable = not insecure and ca_bundle is None
-    cache_key = hermes_home_key()
-    if memoable:
-        with _RESOLVE_TOKEN_CACHE_LOCK:
-            cached = _RESOLVE_TOKEN_CACHE.get(cache_key)
-        if cached is not None and (time.monotonic() - cached[0]) < _RESOLVE_TOKEN_CACHE_TTL_S:
-            return cached[1]
-
-    def _memo(token: str) -> str:
-        if memoable:
-            with _RESOLVE_TOKEN_CACHE_LOCK:
-                _RESOLVE_TOKEN_CACHE[cache_key] = (time.monotonic(), token)
-        return token
-
-    with _provider_state_transaction("nous") as (auth_store, state, state_source_path):
-        if not state:
-            raise _nous_err("Xinyuan is not logged into Nous Portal.", "nous_auth_missing", relogin=True)
-        portal_base_url = _nous_portal_base_url(state)
-        client_id = str(state.get("client_id") or DEFAULT_NOUS_CLIENT_ID)
-        verify = _resolve_verify(insecure=insecure, ca_bundle=ca_bundle, auth_state=state)
-        persist = lambda: _save_provider_state_to_source(
-            auth_store, "nous", state, state_source_path)
-
-        lock_timeout = max(timeout_seconds + 5.0, AUTH_LOCK_TIMEOUT_SECONDS)
-        with _nous_shared_store_lock(timeout_seconds=lock_timeout):
-            from hermes_cli.anon_auth import held_connectors_token, is_guest_state, refresh_guest_state
-            if is_guest_state(state):
-                # A live held token serves (an inference one is a superset); else mint connectors-only.
-                if access_token := held_connectors_token(state, skew_seconds=refresh_skew_seconds):
-                    return _memo(access_token)
-                with httpx.Client(timeout=httpx.Timeout(timeout_seconds or 15.0),
-                                  headers={"Accept": "application/json"}, verify=verify) as client:
-                    minted = refresh_guest_state(state, client, purpose="connectors")
-                persist()
-                _write_shared_nous_state(state, renewal=True)
-                return _memo(minted)
-
-            merged_shared = _merge_shared_nous_oauth_state(state)
-            access_token = state.get("access_token")
-            refresh_token = state.get("refresh_token")
-            if not isinstance(access_token, str) or not access_token:
-                raise _nous_err(
-                    "No access token found for Nous Portal login.", "nous_auth_missing_access_token", relogin=True)
-
-            if not _is_expiring(state.get("expires_at"), refresh_skew_seconds):
-                if merged_shared:
-                    persist()
-                # Memoise the valid-token fast path too: each check_fn otherwise pays two
-                # cross-process file locks to get here. The token has >= refresh_skew_seconds (>=
-                # 120s) of life, so a 5s memo can never serve an expired token.
-                return _memo(access_token)
-
-            if not isinstance(refresh_token, str) or not refresh_token:
-                raise _nous_err(
-                    "Session expired and no refresh token is available.", "nous_auth_missing_refresh_token",
-                    relogin=True)
-
-            with httpx.Client(timeout=httpx.Timeout(timeout_seconds or 15.0),
-                              headers={"Accept": "application/json"}, verify=verify) as client:
-                refreshed = _refresh_nous_or_quarantine(
-                    client=client, auth_store=auth_store, state=state, portal_base_url=portal_base_url,
-                    client_id=client_id, refresh_token=refresh_token,
-                    reason="managed_access_token_refresh_failure", persist=persist)
-
-            _apply_nous_refreshed_tokens(state, refreshed, refresh_token)
-            state["portal_base_url"] = portal_base_url
-            state["client_id"] = client_id
-            state["tls"] = _tls_state_from_verify(verify)
-            persist()
-            _write_shared_nous_state(state, renewal=True)
-            return _memo(state["access_token"])
 
 
 # ── Status helpers ──────────────────────────────────────────────────────────────────────────────────
@@ -1874,8 +2444,6 @@ def _resolve_nous_access_token(
 # (~350ms) and read-only UI surfaces call it many times per render (~31x per menu paint), burning
 # single-use refresh tokens. Keyed on auth.json path + file_cache_version so profile switches don't share a memo
 # and login/logout/add/remove invalidate naturally.
-_NOUS_AUTH_STATUS_CACHE_TTL = 15.0  # seconds
-_nous_auth_status_cache: Optional[tuple[float, str, Optional[tuple[Any, ...]], dict[str, Any]]] = None
 
 # Memo for _load_global_auth_store(): (path, file_cache_version, store); same invalidation rule.
 _global_auth_store_cache: Optional[tuple[str, tuple[Any, ...], dict[str, Any]]] = None
@@ -1889,28 +2457,8 @@ def _auth_file_cache_key() -> tuple[str, Optional[tuple[Any, ...]]]:
         return _resolved_key(auth_file), None
 
 
-def invalidate_nous_auth_status_cache() -> None:
-    """Clear the get_nous_auth_status() memo (for code paths that mutate Nous auth state without
-    touching auth.json, e.g. tests; login/logout invalidate via the mtime check automatically)."""
-    global _nous_auth_status_cache
-    _nous_auth_status_cache = None
 
 
-def get_nous_auth_status() -> dict[str, Any]:
-    """Status snapshot for Nous auth, memoised ~15s keyed on the auth.json mtime.
-
-    Prefers the auth-store provider state (the live source of truth for refresh) and validates it by
-    resolving runtime credentials so revoked refresh sessions do not show up as a healthy login."""
-    global _nous_auth_status_cache
-    now = time.monotonic()
-    auth_file_key, mtime = _auth_file_cache_key()
-    cached = _nous_auth_status_cache
-    if (cached is not None and cached[1:3] == (auth_file_key, mtime)
-            and (now - cached[0]) < _NOUS_AUTH_STATUS_CACHE_TTL):
-        return dict(cached[3])
-    status = _compute_nous_auth_status()
-    _nous_auth_status_cache = (now, auth_file_key, mtime, dict(status))
-    return status
 
 
 @dataclass(frozen=True)
@@ -1941,15 +2489,8 @@ class OAuthProviderFlow:
 
 _OAUTH_GRANT_DEAD_CODES = frozenset({"invalid_grant", "invalid_token", "refresh_token_reused"})
 
-# Nous state-shape failures raised BEFORE any refresh POST (no login, no token pair): retrying
-# cannot succeed either, so the pool must not bench them as a transient outage (#113718).
-_NOUS_AUTH_MISSING_CODES = frozenset({
-    "nous_auth_missing", "nous_auth_missing_access_token", "nous_auth_missing_refresh_token"})
 
 OAUTH_PROVIDER_FLOWS: dict[str, OAuthProviderFlow] = {
-    "nous": OAuthProviderFlow(
-        "nous", "resolve_nous_runtime_credentials", "get_nous_auth_status",
-        terminal_refresh_codes=_OAUTH_GRANT_DEAD_CODES | _NOUS_AUTH_MISSING_CODES, logout_from_config=True),
     "openai-codex": OAuthProviderFlow(
         "openai-codex", "resolve_codex_runtime_credentials", "get_codex_auth_status",
         terminal_refresh_codes=_OAUTH_GRANT_DEAD_CODES | {"codex_refresh_failed", "codex_auth_missing_refresh_token"},
@@ -1970,7 +2511,6 @@ def _is_terminal_refresh_error(exc: Exception, provider: str) -> bool:
     return OAUTH_PROVIDER_FLOWS[provider].is_terminal_refresh_error(exc)
 
 
-_is_terminal_nous_refresh_error = partial(_is_terminal_refresh_error, provider="nous")
 _is_terminal_xai_oauth_refresh_error = partial(_is_terminal_refresh_error, provider="xai-oauth")
 _is_terminal_codex_oauth_refresh_error = partial(
     _is_terminal_refresh_error, provider="openai-codex")
@@ -2375,7 +2915,6 @@ def logout_command(args) -> None:
         return
     if target == "nous":
         # A profile logout must not be re-adopted from the cross-profile store on the next boot.
-        from hermes_cli.auth_nous import _clear_shared_nous_state
         _clear_shared_nous_state("logout")
     if should_reset_config:
         _reset_config_provider()

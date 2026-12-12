@@ -1,4 +1,9 @@
-"""The welcome trial: free inference on ``nous/welcome`` for a first install, once per OS user.
+"""The welcome trial: REMOVED in v1.0.0-xinyuan.2 (no Nous free tier anymore).
+
+Was: free inference on ``nous/welcome`` for a first install, once per OS user. Now
+``claim_blocker`` always blocks (``anon_auth.guest_allowed()`` is False), so
+``claim_desktop_free_tier`` always returns None and first-run onboarding lands on the
+Xinyuan API-key form. The module stays so its callers keep importing it.
 
 Two surfaces may claim it: the backend the desktop spawned on this machine, and first-run ``hermes
 setup`` when a person answers it in a real terminal (``_CLAIM_SURFACES``; never a container, CI, a
@@ -27,7 +32,7 @@ logger = logging.getLogger("hermes_cli.auth")
 
 
 def _has_nous_identity() -> bool:
-    from hermes_cli.auth_nous import _read_shared_nous_state
+    from hermes_cli.auth import _read_shared_nous_state
 
     return anon_auth.current_nous_state() is not None or _read_shared_nous_state() is not None
 
@@ -114,7 +119,9 @@ def claim_blocker(*, assume_fresh: bool = False, configured: Optional[bool] = No
 def claim_desktop_free_tier(*, assume_fresh: bool = False, force: bool = False,
                             surface: str = "desktop") -> Optional[dict[str, Any]]:
     """Claim the trial when nothing blocks it: mint the guest, stamp the claim, mark the machine.
-    Returns the claimed state, or None when the trial is not available here. A failed mint raises
+    Returns the claimed state, or None when the trial is not available here. v1.0.0-xinyuan.2:
+    the trial is removed, so this always returns None (``claim_blocker`` blocks on guests
+    being switched off). A failed mint raises
     the coded ``AuthError`` from :func:`anon_auth.ensure_portal_identity` (memoised with its cooldown;
     *force* is the user's own retry). Held under the OS user's claim lock from the checks to the
     marker write, so two installs starting together claim once. ``surface="cli_setup"`` is the
@@ -143,7 +150,7 @@ def settle_interrupted_claim() -> bool:
     """A claim cut off between its guest write and its marker write leaves the reservation behind.
     The stamped guest is the claim, so the reservation goes: kept, it would let a second trial through
     once that guest is reaped or deleted. Runs before every claim and at serve boot; True when it did."""
-    from hermes_cli.auth_nous import _read_shared_nous_state
+    from hermes_cli.auth import _read_shared_nous_state
     from hermes_cli.install_state import mark_machine_used, trial_reserved
 
     if not trial_reserved():

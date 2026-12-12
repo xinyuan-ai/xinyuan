@@ -273,7 +273,6 @@ export const jaOverrides = {
     handoffLead: '続きは次の場所で:',
     links: {
       github: 'GitHub Issues',
-      portal: 'Nous Portal サポート',
       discord: 'Discord'
     }
   },
@@ -312,36 +311,6 @@ export const jaOverrides = {
     },
     memoryLayers: jaMemoryLayers,
     personalities: jaPersonalities,
-    // Window plans (Nous subscription with included usage). Other billing strings: overlay-gaps.json.
-    billing: {
-      keepGoingOnCredits: {
-        title: 'クレジットで続行',
-        description: '含まれる利用量を使い切ったらクレジットを使います。オフ: Xinyuan はリセットを待ちます。',
-        approveInBrowser: '変更するにはブラウザでリモート支出を承認してください。承認するとすぐに適用されます。',
-        openAgain: 'もう一度開く',
-        cancel: 'キャンセル',
-        approvedRetry: 'リモート支出は承認されましたが、変更を保存できませんでした。',
-        tryAgain: '再試行'
-      },
-      state: {
-        usage: {
-          window: {
-            today: '今日',
-            week: '今週',
-            month: '今月',
-            topTier: '大型モデル（月間）',
-            barLabel: title => `${title}の含まれる利用量の使用率`,
-            captionPaused: '一時停止中: サブスクリプションの支払いに失敗しました',
-            captionPausedOther: '一時停止中: ポータルの請求をご確認ください',
-            captionTopTierUsedUp: '月間の枠を使い切りました。残りはクレジットで支払われます',
-            captionTopTierUsedUpKeepGoingOff: '月間の枠を使い切りました。他の含まれるモデルは引き続き使えます',
-            captionResetsIn: duration => `${duration}後にリセット`,
-            captionIncluded: '含まれる利用量',
-            valueUsed: percent => `${percent} 使用`
-          }
-        }
-      }
-    },
     uninstallSection: {
       dangerZone: '危険ゾーン',
       checkingInstalled: 'インストール内容を確認中…',
@@ -422,8 +391,6 @@ export const jaOverrides = {
       vaultSources: 'パスワードマネージャー',
       appUpdates: 'バージョンと更新',
       uninstall: 'アンインストール',
-      billingOverview: '概要',
-      billingPlans: 'プラン'
     },
     plugins: jaPluginSettings.plugins,
     closeSettings: '設定を閉じる',
@@ -454,7 +421,6 @@ export const jaOverrides = {
       backup: 'バックアップと移行',
       backupOnly: 'バックアップ',
       about: '情報',
-      billing: '請求',
       notifications: '通知',
       vault: 'パスワードとログイン',
       plugins: 'プラグイン'
@@ -1367,14 +1333,6 @@ export const jaOverrides = {
       activeBackend: '使用中',
       activeBackendHint: 'これが現在アクティブなバックエンドです',
       useBackend: 'このバックエンドを使う',
-      nousIncluded: 'Nous サブスクリプションに含まれています。有効にするには Nous Portal にサインインしてください。',
-      nousAuthNeededTitle: 'Nous Portal にサインイン',
-      nousAuthNeededMessage: provider =>
-        `${provider} は保存されましたが、Nous Portal にサインインするまで有効になりません。`,
-      nousAuthSignIn: 'サインイン',
-      nousAuthDoneTitle: 'Nous Portal に接続しました',
-      nousAuthDoneMessage: 'サブスクリプションのバックエンドが有効になりました。',
-      nousAuthFailed: 'Nous Portal のサインインが完了しませんでした',
       noApiKeyRequired: 'API キーは不要です。',
       postSetupHint: step =>
         `このバックエンドは一度だけインストールが必要です (${step})。このマシン上で実行され、数分かかる場合があります。`,
@@ -1455,10 +1413,10 @@ export const jaOverrides = {
   skillDeepLink: jaSkillDeepLink,
   skills: {
     inventoryScopeHint:
-      'インストールは選択したエージェントとマシンに適用されます。エージェントごとのツールの有効化と個別設定はエージェント設定で管理します。ホスト型コネクタのアカウントは、同じ Nous アカウントを使うエージェント間で共有されます。',
+      'インストールは選択したエージェントとマシンに適用されます。エージェントごとのツールの有効化と個別設定はエージェント設定で管理します。ホスト型コネクタのアカウントは、同じゲートウェイを使うエージェント間で共有されます。',
     agentScopeHint: '変更はこのエージェントにのみ適用されます。既存の会話では現在のツールが維持されます。',
     toolSecretsHint:
-      'このエージェントが使う API キー、エンドポイント、プロバイダー。プロバイダーへのログイン情報はエージェント間で共有される場合があります。ホスト型コネクタのアカウントは、同じ Nous アカウントを使うエージェント間で共有されます。',
+      'このエージェントが使う API キー、エンドポイント、プロバイダー。プロバイダーへのログイン情報はエージェント間で共有される場合があります。ホスト型コネクタのアカウントは、同じゲートウェイを使うエージェント間で共有されます。',
     openAgentSettings: 'プロファイル設定',
     openToolLibrary: 'ツールライブラリを見る',
     remotePluginHint:
@@ -1820,8 +1778,6 @@ export const jaOverrides = {
       qrAlt: (platform: string) => `共有 ${platform} ボットの QR コード`,
       managed: 'Team Gateway が管理',
       managedNote: (platform: string) => `このインスタンスではメッセージを Team Gateway が扱うため、ゲートウェイは起動のたびに ${platform} の直接接続をオフにします。リレーと併用するには、ゲートウェイの環境に GATEWAY_RELAY_ALLOW_DIRECT_PLATFORMS=true を設定してください（直接接続があるとインスタンスがゼロまでスケールダウンできず、メッセージが二重に届くことがあります）。`,
-      managedIntro: 'このエージェントのアカウントは Nous Portal からリンクします。',
-      openPortal: 'Nous Portal でアカウントをリンク',
       noNewAccount: (platform: string) =>
         `コードは無効になり、新しいアカウントは表示されませんでした。${platform} アカウントが一覧にない場合は、新しいコードを取得してもう一度お試しください。`
     },
@@ -3656,7 +3612,7 @@ export const jaOverrides = {
         },
         usage_window: {
           title: '含まれる利用量を使い切りました',
-          body: 'プランに含まれる利用量はリセットまで使い切りました。続けるには /billing topup でクレジットを追加してください。'
+          body: 'プランに含まれる利用量はリセットまで使い切りました。続けるにはご利用のプロバイダーでクレジットを追加してください。'
         }
       },
       errorAuthKinds: {
@@ -4100,14 +4056,6 @@ export const jaOverrides = {
     behavior: 'エージェントの話し方と、チャットでの表示内容。',
     projectsDiscovery: 'このコンピューター上でエージェントが作業する場所と、Xinyuan がプロジェクトを探すフォルダー。'
   },
-  freeTier: {
-    offer: {
-      heading: 'Xinyuan を使い続ける',
-      body: '現在は無料枠をご利用中です。Xinyuan を使い続けると、いずれ上限に達します。無料の Nous アカウントでサインインすると、より多くの利用枠が使えます。',
-      signIn: 'サインイン',
-      notNow: '今はしない'
-    }
-  }
 } satisfies TranslationOverrides
 
 export const ja = defineLocale(jaOverrides)

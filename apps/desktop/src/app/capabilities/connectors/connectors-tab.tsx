@@ -6,8 +6,6 @@ import { capabilityScoped } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import type { HermesGateway, ProfileScope } from '@/hermes'
 import { useI18n } from '@/i18n'
-import { $freeTierStatus } from '@/store/free-tier'
-import { $freeTierSignIn, $openAppWindows } from '@/store/free-tier-sign-in'
 
 import { useMcpServers } from '../mcp/use-mcp-servers'
 import { AgentCapabilityBanner } from '../ui/agent-capability'
@@ -76,7 +74,6 @@ export function ConnectorsTab({
   const pluginServers = usePluginServers(profile)
   const mcp = useMcpServers({ gateway, pluginServers, profile })
   const abandoned = useStore($abandonedConnects)
-  const freeTier = useStore($freeTierStatus)
 
   const [filter, setFilter] = useState<ConnectorsFilter>(EMPTY_CONNECTORS_FILTER)
   const [openKey, setOpenKey] = useState<null | string>(null)
@@ -139,8 +136,6 @@ export function ConnectorsTab({
 
   const openCard = useMemo(() => cards.find(card => cardKey(card) === openKey) ?? null, [cards, openKey])
 
-  useYieldToSignIn(openCard !== null, setOpenKey)
-
   useOpenFromRoute(cards, profile, setOpenKey, setPendingRename)
 
   const runVerb = (card: ConnectorCardModel) => {
@@ -167,7 +162,7 @@ export function ConnectorsTab({
   const busyKey = busySlug === null ? null : hostedCardKey(busySlug)
 
   const loading = (hosted.phase === 'loading' || mcp.configLoading) && cards.length === 0
-  const notices = <HostedNotice hasGuest={freeTier?.has_guest === true} phase={hosted.phase} />
+  const notices = <HostedNotice phase={hosted.phase} />
 
   const onServerToggle = agentControls
     ? (card: ConnectorCardModel, next: boolean) => {
@@ -385,29 +380,6 @@ export function ConnectorsTab({
       )}
     </div>
   )
-}
-
-/** An open app window holds the sign-in offer back, and closes when a sign-in starts, so the two
- *  never stack. The window's state is stale after a sign-in anyway. */
-export function useYieldToSignIn(open: boolean, setOpenKey: (key: null) => void): void {
-  useEffect(() => {
-    if (!open) {
-      return
-    }
-
-    $openAppWindows.set($openAppWindows.get() + 1)
-
-    const stop = $freeTierSignIn.subscribe(state => {
-      if (state.status !== 'closed') {
-        setOpenKey(null)
-      }
-    })
-
-    return () => {
-      stop()
-      $openAppWindows.set($openAppWindows.get() - 1)
-    }
-  }, [open, setOpenKey])
 }
 
 function useOpenFromRoute(

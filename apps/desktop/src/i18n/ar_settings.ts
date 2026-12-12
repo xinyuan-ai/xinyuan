@@ -22,36 +22,6 @@ export const arSettings = {
     },
     memoryLayers: arMemoryLayers,
     personalities: arPersonalities,
-    // Window plans (Nous subscription with included usage). Other billing strings: overlay-gaps.json.
-    billing: {
-      keepGoingOnCredits: {
-        title: 'الاستمرار بالرصيد',
-        description: 'استخدم رصيدك عند نفاد الاستخدام المضمّن. عند الإيقاف: ينتظر Hermes إعادة التعيين.',
-        approveInBrowser: 'وافق على الإنفاق عن بُعد في متصفحك لتغيير هذا. يُطبَّق فور الموافقة.',
-        openAgain: 'الفتح مرة أخرى',
-        cancel: 'إلغاء',
-        approvedRetry: 'تمت الموافقة على الإنفاق عن بُعد، لكن لم يُحفظ التغيير.',
-        tryAgain: 'إعادة المحاولة'
-      },
-      state: {
-        usage: {
-          window: {
-            today: 'اليوم',
-            week: 'هذا الأسبوع',
-            month: 'هذا الشهر',
-            topTier: 'النماذج الكبيرة (شهريًا)',
-            barLabel: title => `المستخدم من الاستخدام المضمّن: ${title}`,
-            captionPaused: 'متوقف مؤقتًا: فشل دفع الاشتراك',
-            captionPausedOther: 'متوقف مؤقتًا: راجع الفوترة في البوابة',
-            captionTopTierUsedUp: 'نفدت الحصة الشهرية، ويغطي الرصيد الباقي',
-            captionTopTierUsedUpKeepGoingOff: 'نفدت الحصة الشهرية، ولا تزال النماذج المضمّنة الأخرى تعمل',
-            captionResetsIn: duration => `يُعاد التعيين خلال ${duration}`,
-            captionIncluded: 'الاستخدام المضمّن',
-            valueUsed: percent => `${percent} مستخدم`
-          }
-        }
-      }
-    },
     subpages: {
       appearanceTheme: 'السمة',
       appearanceTypography: 'الخطوط والتحجيم',
@@ -100,8 +70,6 @@ export const arSettings = {
       vaultSources: 'مديرو كلمات المرور',
       appUpdates: 'الإصدار والتحديثات',
       uninstall: 'إلغاء التثبيت',
-      billingOverview: 'نظرة عامة',
-      billingPlans: 'الخطط'
     },
     closeSettings: 'إغلاق الإعدادات',
     exportConfig: 'تصدير الإعدادات',
@@ -792,7 +760,7 @@ export const arSettings = {
       webAccess: {
         title: 'الوصول عبر الويب',
         intro:
-          'افتح Xinyuan الموجود على هذا الحاسوب من هاتفك أو من حاسوب آخر، مع تسجيل الدخول بحساب Nous. من يسجّل الدخول يمكنه تشغيل الأوامر على هذا الحاسوب.',
+          'افتح Xinyuan الموجود على هذا الحاسوب من هاتفك أو من حاسوب آخر. من يسجّل الدخول يمكنه تشغيل الأوامر على هذا الحاسوب.',
         failed: 'تعذّر تغيير الوصول عبر الويب',
         running: 'قيد التشغيل',
         stopped: 'متوقف',
@@ -801,7 +769,7 @@ export const arSettings = {
         restartNeeded: 'يلزم إعادة التشغيل',
         unavailable: 'غير متاح',
         notRunningDetail: 'شغّله لفتح Hermes من جهاز آخر.',
-        needsNous: 'سجّل الدخول إلى حساب Nous من قسم المزوّدين أولًا.',
+        needsNous: 'سجّل الدخول من قسم المزوّدين أولًا.',
         runningLan: 'افتح هذا العنوان على جهاز في الشبكة نفسها.',
         runningPublic: 'يُقدَّم عبر عنوانك.',
         runningLocal: 'يمكن فتحه من هذا الحاسوب فقط. أوقفه ثم شغّله من جديد لفتحه من أجهزة أخرى.',
@@ -817,7 +785,7 @@ export const arSettings = {
         startStages: {
           preparing: 'جارٍ تجهيز تطبيق الويب. قد يستغرق إنشاؤه بضع دقائق.',
           building: 'جارٍ إنشاء تطبيق الويب. قد يستغرق ذلك بضع دقائق.',
-          registering: 'جارٍ إعداد تسجيل الدخول عبر Nous لهذا العنوان.',
+          registering: 'جارٍ إعداد تسجيل الدخول لهذا العنوان.',
           restarting: 'جارٍ إعادة تشغيل البوابة لتقديم تطبيق الويب.'
         },
         startElapsed: time => `الوقت المنقضي: ${time}`,
@@ -1118,7 +1086,6 @@ export const arSettings = {
       noProviderOptions: 'لا تحتوي مجموعة الأدوات هذه على خيارات مزوّد — فعّلها لتعمل مع إعدادك الحالي.',
       noProviders: 'لا يوجد مزوّدون متاحون لمجموعة الأدوات هذه الآن.',
       ready: 'جاهز',
-      nousIncluded: 'مُضمّن مع اشتراك Nous — سجّل الدخول إلى Nous Portal للتفعيل.',
       noApiKeyRequired: 'لا يلزم مفتاح API.',
       postSetupHint: step =>
         `تحتاج هذه الخلفية إلى تثبيت لمرة واحدة (${step}). يعمل على هذا الجهاز — قد يستغرق بضع دقائق.`,

@@ -12,7 +12,6 @@ import { billingCtaLabel, clearBillingBlock, runBillingRecovery, setBillingBlock
 import { clearSettledClarifyRequest } from '@/store/clarify'
 import { setSessionCompacting } from '@/store/compaction'
 import { refreshBackgroundProcesses } from '@/store/composer-status'
-import { noteFreeTierTurnComplete } from '@/store/free-tier-sign-in'
 import { notify } from '@/store/notifications'
 import { continueReplyPause, endContinuedReplyPause, markReplyPaused } from '@/store/paused-replies'
 import { flashPetActivity, markPetUnread, setPetActivity } from '@/store/pet'
@@ -64,8 +63,7 @@ function surfaceBillingBlock(sessionId: string, raw: unknown, toast: boolean): v
   }
 
   const ctaCopy = {
-    addCredits: translateNow('billingBlock.addCredits'),
-    openBilling: translateNow('billingBlock.openBilling')
+    addCredits: translateNow('billingBlock.addCredits')
   }
 
   notify({
@@ -73,9 +71,7 @@ function surfaceBillingBlock(sessionId: string, raw: unknown, toast: boolean): v
     id: `billing-block:${block.provider}`,
     kind: 'warning',
     icon: 'credit-card',
-    title: block.is_nous
-      ? translateNow('billingBlock.titleNous')
-      : translateNow('billingBlock.titleProvider', block.provider_label),
+    title: translateNow('billingBlock.titleProvider', block.provider_label),
     message: firstBillingLine(block.message) || translateNow('billingBlock.fallbackMessage'),
     // Sticky: a credit wall blocks every turn until resolved.
     durationMs: 0,
@@ -469,8 +465,6 @@ export function handleMessageStreamEvent(ctx: GatewayEventContext): boolean {
     }
 
     if (payload?.status === 'complete') {
-      noteFreeTierTurnComplete()
-
       // A task finished in this chat (an answer, not an error or a stop): the starter ideas count it.
       if (finalText.trim()) {
         noteTaskFinished($sessionStates.get()[sessionId]?.storedSessionId ?? sessionId)

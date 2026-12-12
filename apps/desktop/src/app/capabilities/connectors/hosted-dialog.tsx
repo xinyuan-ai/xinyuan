@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react'
 
 import type { ProfileScope } from '@/hermes'
 import { translateNow } from '@/i18n'
-import { openFreeTierSignIn } from '@/store/free-tier-sign-in'
 import { notify } from '@/store/notifications'
 
 import { type AccountEdit, AccountsSection, type AccountsSectionProps } from './accounts-section'
@@ -18,7 +17,6 @@ import {
   retryableAccount
 } from './data/account-operations'
 import type { WriteOutcome } from './data/mutations'
-import { openConnectorsAdmin } from './data/portal'
 import { type HostedConnectorsView, useConnectorTools } from './data/queries'
 import { ConnectorDialogMenu } from './dialog-menu'
 import { HostedToolsPanel, orgDisabledCount } from './tools-panel'
@@ -105,7 +103,6 @@ export function HostedConnectorDialog({
       disabledTools={card.ways.hosted?.disabledTools}
       onDisconnect={onDisconnect}
       onRetryRules={hosted.retryRules}
-      onSignIn={() => openFreeTierSignIn()}
       policy={hosted.policy}
       readOnly={!agentControls || hosted.rulesFailed}
       rulesSignedOut={hosted.rulesSignedOut}
@@ -137,7 +134,6 @@ export function HostedConnectorDialog({
       }
       onDisconnect={onDisconnect}
       onEscape={accountList.cancelEdit}
-      onOpenAdmin={() => void openConnectorsAdmin()}
       onOpenChange={next => {
         if (!next) {
           if (operation?.settled) {

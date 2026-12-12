@@ -214,8 +214,8 @@ def _nous_model_catalog(free_tier: bool, portal_url: str, model_ids: list, prici
     if free_tier and not model_ids:
         print("No free models currently available.")
         if unavailable_models:
-            from hermes_cli.auth import DEFAULT_NOUS_PORTAL_URL
-            _url = (portal_url or DEFAULT_NOUS_PORTAL_URL).rstrip("/")
+            from hermes_cli.auth import _ANON_PORTAL_URL
+            _url = (portal_url or _ANON_PORTAL_URL).rstrip("/")
             print(unavailable_message or f"Upgrade at {_url} to access paid models.")
         return None
     return model_ids, pricing, unavailable_models, unavailable_message, _policy_narrowed
@@ -228,14 +228,15 @@ def _nous_verified_credentials(creds_or_none=None):
         AuthError, PROVIDER_REGISTRY, _login_nous, format_auth_error, resolve_nous_runtime_credentials)
 
     try:
-        return resolve_nous_runtime_credentials()
+        creds = resolve_nous_runtime_credentials()
+        return creds or None
     except Exception as exc:
         relogin = isinstance(exc, AuthError) and exc.relogin_required
         msg = format_auth_error(exc) if isinstance(exc, AuthError) else str(exc)
         if relogin:
             _say(f"Session expired: {msg}", "Re-authenticating with Nous Portal...\n")
             try:
-                _login_nous(_nous_login_args(None), PROVIDER_REGISTRY["nous"])
+                _login_nous(_nous_login_args(None), PROVIDER_REGISTRY.get("nous"))
             except Exception as login_exc:
                 print(f"Re-login failed: {login_exc}")
             _note_setup_failure("auth")
@@ -284,18 +285,9 @@ def _model_flow_nous(config, current_model="", args=None):
     from hermes_cli.nous_subscription import prompt_enable_tool_gateway
     state = get_provider_auth_state("nous")
     from hermes_cli import anon_auth
-    # A free tier with no inference here signs in like no account; its apps move to the account after.
+    # v1.0.0-xinyuan.2: Nous sign-in is removed, so this flow can no longer log in.
     if not state or not state.get("access_token") or anon_auth.guest_without_free_tier(state):
-        _say("Not logged into Nous Portal. Starting login...", "")
-
-        def _login_then_offer_gateway(login_args, pconfig):
-            _login_nous(login_args, pconfig)
-            # Offer Tool Gateway enablement for paid subscribers
-            with contextlib.suppress(Exception):
-                prompt_enable_tool_gateway(load_config() or {})
-
-        # login_nous already handles model selection + config update
-        _run_login(_login_then_offer_gateway, _nous_login_args(args), PROVIDER_REGISTRY["nous"])
+        print("Nous sign-in has been removed in this build; use the Xinyuan relay key instead.")
         return
 
     # Already logged in — the curated list (agentic models users know from OpenRouter)

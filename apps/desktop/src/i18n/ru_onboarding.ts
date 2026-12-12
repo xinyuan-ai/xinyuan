@@ -67,11 +67,11 @@ export const ruOnboarding: TranslationOverrides['onboarding'] = {
   qwenOAuthDiscontinued:
     'Вход Qwen через OAuth больше не поддерживается. Выполните эту команду в терминале, выберите провайдера Qwen с API-ключом, затем вернитесь и выберите «Я вошёл»:',
   signedIn: 'Я вошёл',
+  signedInAsLabel: 'Вы вошли как',
   deviceCodeOpened: provider => `Мы открыли ${provider} в вашем браузере. Введите там этот код:`,
   reopenVerification: 'Открыть страницу подтверждения снова',
   copy: 'Копировать',
   defaultModel: 'Модель по умолчанию',
-  freeTier: 'Бесплатный тариф',
   pro: 'Pro',
   free: 'Free',
   price: (input, output) => `${input} вход / ${output} выход за Mtok`,

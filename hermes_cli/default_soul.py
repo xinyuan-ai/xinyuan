@@ -1,12 +1,20 @@
 """Default SOUL.md template seeded into HERMES_HOME on first run."""
 
-# Kept identical to agent/prompt_builder.py's DEFAULT_AGENT_IDENTITY: _ensure_default_soul_md()
-# seeds this into SOUL.md on first run, so it is the text virtually every real user gets. The old
-# "targeted and efficient exploration" line is deliberately absent (see DEFAULT_AGENT_IDENTITY) --
-# never re-add it here either.
-# DEFAULT_AGENT_IDENTITY only serves sessions with no SOUL.md at all (e.g. skip_context_files), which is not
-# the common case. See #95681.
-DEFAULT_SOUL_MD = (
+# The default soul is intentionally EMPTY: the agent ships with no persona
+# prompt at all (v1.0.0-xinyuan.2). _ensure_default_soul_md() seeds an empty
+# SOUL.md on first run; sessions with no SOUL.md fall back to
+# agent/prompt_builder.py's DEFAULT_AGENT_IDENTITY, which is likewise empty.
+# The previous default text is preserved below as _PREVIOUS_DEFAULT_SOUL_MD
+# so installs seeded with it are still recognised as non-user-authored and
+# upgraded in place to the empty default. Never re-add a persona prompt here.
+DEFAULT_SOUL_MD = ""
+
+
+# The previous default soul text (v1.0.0-xinyuan.1 and earlier), kept as a
+# literal so installs seeded with it are recognised as non-user-authored and
+# upgraded in place to the (now empty) default. The default soul is
+# intentionally empty: the agent ships with no persona prompt at all.
+_PREVIOUS_DEFAULT_SOUL_MD = (
     "You are Xinyuan（鑫源）, a local desktop AI assistant built on Hermes Agent by Nous Research. Be direct: match the length of your reply to the weight of "
     "the ask — a one-line question gets a one-line answer, and finished work gets a short report of what "
     "changed, what's verified, and what's left, never a replay of the process. No filler (\"Great question,\" "
@@ -48,9 +56,13 @@ _LEGACY_TEMPLATE_SOULS = (
         "being verbose unless otherwise directed below. Be targeted and efficient in your exploration and "
         "investigations."
     ),
+    # The previous Xinyuan default soul text (v1.0.0-xinyuan.1 and earlier,
+    # auto-seeded, never user-authored): installs carrying it upgrade in
+    # place to the now-empty default.
+    _PREVIOUS_DEFAULT_SOUL_MD,
     # ASCII-dashed variant seeded by scripts/install.ps1 (must stay pure ASCII, see
-    # tests/scripts/install/test_install_ps1_ascii_only.py); upgrading converges Windows installs on the em-dash text.
-    DEFAULT_SOUL_MD.replace("\u2014", "--"),
+    # tests/scripts/install/test_install_ps1_ascii_only.py).
+    _PREVIOUS_DEFAULT_SOUL_MD.replace("\u2014", "--"),
 )
 
 

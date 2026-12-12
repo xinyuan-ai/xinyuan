@@ -10,13 +10,6 @@ export const enNotices = {
   },
   butterbar: {
     goTo: (index, total) => `Show notice ${index} of ${total}`,
-    legal: {
-      before: 'Use of Xinyuan Agent is subject to our ',
-      terms: 'Terms of Service',
-      between: ' and ',
-      privacy: 'Privacy Policy',
-      after: '.'
-    }
   },
   promptNotices: {
     legacySendUnconfirmed:
@@ -38,11 +31,7 @@ export const enNotices = {
       'Hermes can keep your computer awake while a task runs. The screen still turns off, and on battery your computer may still sleep.',
     action: 'Keep awake while working'
   },
-  connectorOffer: {
-    heading: 'Keep your connected apps',
-    body: 'Sign in with a free Nous account to keep the apps you connected, like Gmail or Slack, on your account.'
-  }
 } satisfies Pick<
   Translations,
-  'remoteDisplayBanner' | 'butterbar' | 'promptNotices' | 'keepAwakeOffer' | 'connectorOffer'
+  'remoteDisplayBanner' | 'butterbar' | 'promptNotices' | 'keepAwakeOffer'
 >

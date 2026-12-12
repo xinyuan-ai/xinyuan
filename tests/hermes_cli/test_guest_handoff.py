@@ -66,8 +66,8 @@ class ClaimPortal(FakePortal):
 
 
 def holds_auth_locks() -> bool:
-    from hermes_cli import auth, auth_nous
-    if getattr(auth_nous._nous_shared_lock_holder, "depth", 0):
+    from hermes_cli import auth
+    if getattr(auth._nous_shared_lock_holder, "depth", 0):
         return True
     with auth._auth_target_lock_holders_guard:
         holders = list(auth._auth_target_lock_holders.values())
@@ -83,8 +83,16 @@ def portal(monkeypatch, tmp_path):
 
 
 def _mint_guest() -> str:
-    from hermes_cli import anon_auth
-    state = anon_auth.ensure_portal_identity(explicit=True)
+    """Seed a guest directly into both stores (minting is gone, so tests seed
+    instead): the auth store's providers.nous and the shared store."""
+    from hermes_cli import anon_auth, auth
+    state = {"auth_method": anon_auth.ANON_AUTH_METHOD, "anon_token": "anon_0001",
+             "account_tier": "anonymous", "access_token": "x", "refresh_token": "rt_1"}
+    with auth._auth_store_lock():
+        store = auth._load_auth_store()
+        auth._store_provider_state(store, "nous", state, set_active=False)
+        auth._save_auth_store(store)
+    auth._write_shared_nous_state(state, renewal=False)
     assert anon_auth.is_guest_state(state)
     return state["anon_token"]
 
@@ -103,8 +111,13 @@ def _only_record() -> dict:
 # --- Writer coverage: every way an account replaces the guest records the move -------------------
 
 def _save(account):
-    from hermes_cli.auth import persist_nous_credentials
-    persist_nous_credentials(account)
+    """A surface's save: write the account into the auth store (the write seam
+    records the replacement of the guest). ``persist_nous_credentials`` is gone."""
+    from hermes_cli import auth
+    with auth._auth_store_lock():
+        store = auth._load_auth_store()
+        auth._store_provider_state(store, "nous", account, set_active=False)
+        auth._save_auth_store(store)
 
 
 def _persist(account):
@@ -114,45 +127,41 @@ def _persist(account):
     guest_handoff.drain()
 
 
-def _step_up(account, monkeypatch):
-    from hermes_cli import auth
-    monkeypatch.setattr(auth, "_nous_device_code_login", lambda **_kw: account)
-    auth.step_up_nous_billing_scope(open_browser=False)
-
-
-def _login_nous(account, monkeypatch):
-    from hermes_cli import auth, auth_nous
-    monkeypatch.setattr(auth, "_nous_device_code_login", lambda **_kw: account)
-    monkeypatch.setattr(auth_nous, "_pick_nous_model_after_login", lambda *_a: None)
-    auth_nous._login_nous(SimpleNamespace(), auth.PROVIDER_REGISTRY["nous"])
-
-
-def _subscription_login(account, monkeypatch):
-    from hermes_cli import auth, nous_subscription
-    monkeypatch.setattr(auth, "_nous_device_code_login", lambda **_kw: account)
-    monkeypatch.setattr(nous_subscription, "_confirm", lambda _p: True)
-    assert nous_subscription._run_nous_portal_login_only(capability="Web search")
-
-
 def _sibling_adoption(account, monkeypatch, tmp_path):
     """Another profile signed in (account in the shared store); this one adopts it on next use."""
     import os
-    from hermes_cli import anon_auth, auth_nous
+    from hermes_cli import auth, guest_handoff
     mine, sibling = os.environ["HERMES_HOME"], tmp_path / "sibling-profile"
     sibling.mkdir()
     monkeypatch.setenv("HERMES_HOME", str(sibling))
-    auth_nous._write_shared_nous_state(account, renewal=False)
+    auth._write_shared_nous_state(account, renewal=False)
     monkeypatch.setenv("HERMES_HOME", mine)
-    anon_auth.ensure_portal_identity(explicit=True)
+    # Adoption is gone with the sign-in, so the profile takes the shared account
+    # into its own store directly; the write records the replacement.
+    with auth._auth_store_lock():
+        store = auth._load_auth_store()
+        auth._store_provider_state(store, "nous", account, set_active=False)
+        auth._save_auth_store(store)
+    guest_handoff.drain()
 
 
 WRITERS = {
     "persist_nous_credentials": lambda a, mp, tp: _persist(a),
-    "step_up_nous_billing_scope": lambda a, mp, tp: _step_up(a, mp),
-    "_login_nous": lambda a, mp, tp: _login_nous(a, mp),
-    "nous_subscription_login": lambda a, mp, tp: _subscription_login(a, mp),
     "shared_store_adoption": _sibling_adoption,
 }
+
+
+def test_the_removed_writers_are_gone(portal, monkeypatch):
+    """``step_up_nous_billing_scope``, ``_login_nous`` and the subscription login
+    are removed with the sign-in: no writer may replace a guest that way."""
+    from hermes_cli import auth
+    assert not hasattr(auth, "step_up_nous_billing_scope")
+    with pytest.raises(auth.AuthError) as excinfo:
+        auth._login_nous(SimpleNamespace(), None)
+    assert excinfo.value.code == "nous_signin_removed"
+    with pytest.raises(auth.AuthError) as excinfo:
+        auth.persist_nous_credentials(_account())
+    assert excinfo.value.code == "nous_signin_removed"
 
 
 @pytest.mark.parametrize("writer", sorted(WRITERS))
@@ -265,19 +274,29 @@ def test_a_retry_not_yet_due_sends_nothing(portal):
 # --- Sharing, durability --------------------------------------------------------------------------
 
 def test_two_profiles_sharing_one_guest_claim_once(portal, monkeypatch, tmp_path):
-    from hermes_cli import anon_auth, guest_handoff
+    from hermes_cli import auth, guest_handoff
     import os
     first = os.environ["HERMES_HOME"]
     second = tmp_path / "second-profile"
     second.mkdir()
     anon = _mint_guest()
+    # The second profile takes the shared guest into its own store (adoption is
+    # gone with the sign-in, so the profile writes it directly).
     monkeypatch.setenv("HERMES_HOME", str(second))
-    assert anon_auth.ensure_portal_identity(explicit=True)["anon_token"] == anon   # adopts the guest
+    with auth._auth_store_lock():
+        store = auth._load_auth_store()
+        auth._store_provider_state(store, "nous", auth._read_shared_nous_state(), set_active=False)
+        auth._save_auth_store(store)
 
     monkeypatch.setenv("HERMES_HOME", first)
     _persist(_account())
     monkeypatch.setenv("HERMES_HOME", str(second))
-    anon_auth.ensure_portal_identity(explicit=True)      # adopts the account, replacing the guest
+    # The second profile takes the shared account the same way, replacing the guest.
+    with auth._auth_store_lock():
+        store = auth._load_auth_store()
+        auth._store_provider_state(store, "nous", _account(), set_active=False)
+        auth._save_auth_store(store)
+    guest_handoff.drain()
 
     assert len(portal.claims) == 1
     assert guest_handoff.handoff_status()["state"] == "claimed"
@@ -411,13 +430,17 @@ def test_a_guest_token_still_cached_from_a_connector_call_does_not_skip_the_move
 
 
 def test_auth_status_shows_what_moved(portal, capsys):
-    from hermes_cli import auth_commands
+    from hermes_cli import auth_commands, guest_handoff
     _mint_guest()
     _persist(_account())
     capsys.readouterr()
+    # The status dispatcher no longer sees Nous at all, so it reports logged out;
+    # the handoff lines themselves are still available as a direct read.
     auth_commands.auth_status_command(SimpleNamespace(provider="nous"))
     out = capsys.readouterr().out
-    assert "nous: logged in" in out and "Your apps moved to sid@example.com: Gmail." in out
+    assert "nous: logged out" in out
+    assert "Your apps moved to sid@example.com: Gmail." in " ".join(
+        guest_handoff.status_lines(guest_handoff.handoff_status()))
 
 
 @pytest.mark.parametrize("kind", ["moved", "swapped"])

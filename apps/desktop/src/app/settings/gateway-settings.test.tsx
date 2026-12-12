@@ -11,11 +11,8 @@ import { deferred } from '@/test/deferred'
 import { clearWebappSession, seedWebappSession } from '@/test/webapp-session'
 
 // Collect the component graph before the behavioral test deadline starts.
-import { cloudMachinesCopy } from './cloud-machines-copy'
 import { GatewaySettings } from './gateway-settings'
 import { SETTING_IDS, settingElementId } from './settings-manifest'
-
-const cloudCopy = cloudMachinesCopy('en')
 
 const { registry, activeId, selectConnection, notifyMock, notifyErrorMock } = vi.hoisted(() => ({
   registry: { value: null as any },
@@ -346,9 +343,9 @@ describe('GatewaySettings', () => {
     render(<GatewaySettings embedded />)
     const research = await screen.findByText('Research')
     const row = research.closest('[data-slot]') ?? research.parentElement!.parentElement!
-    fireEvent.click(within(row as HTMLElement).getByRole('button', { name: cloudCopy.page.useMachine }))
+    fireEvent.click(within(row as HTMLElement).getByRole('button', { name: en.shell.gatewayMenu.switchToMachine }))
     await waitFor(() => expect(selectConnection).toHaveBeenCalledWith('saved-a'))
-    expect(screen.getByText('Active in this window')).toBeTruthy()
+    expect(screen.getByText(en.settings.connections.currentPill)).toBeTruthy()
     expect(agentSignIn).not.toHaveBeenCalled()
     expect(applyConnectionConfig).not.toHaveBeenCalled()
     registry.value = null
@@ -475,11 +472,7 @@ describe('GatewaySettings', () => {
         seedWebappSession('served-token')
       }
 
-      const fetchMock = vi.fn(async (url: URL) =>
-        url.pathname === '/api/cloud/machines'
-          ? Response.json({ accounts: [], portalBaseUrl: '', self: { machineId: null } })
-          : new Response('', { status: 200 })
-      )
+      const fetchMock = vi.fn(async () => new Response('', { status: 200 }))
       vi.stubGlobal('fetch', fetchMock)
       expect(installBrowserDesktopBridge()).toBe(true)
 
@@ -492,7 +485,7 @@ describe('GatewaySettings', () => {
     })
 
     it.each([false, true])(
-      'renders the Connection mode cards and the Hermes Cloud view, with no URL form (embedded: %s)',
+      'renders the Connection mode cards and the saved Cloud rows, with no URL form (embedded: %s)',
       async embedded => {
         const fetchMock = installWebapp('gated')
         const toLogin = vi.fn((event: Event) => event.preventDefault())
@@ -504,10 +497,9 @@ describe('GatewaySettings', () => {
         expect(await screen.findByRole('button', { name: 'Sign out' })).toBeTruthy()
         expect(screen.getAllByText(window.location.origin)).toHaveLength(1)
         fireEvent.click(screen.getByRole('button', { name: new RegExp(en.settings.gateway.cloudDesc) }))
-        // The serving gateway holds the Nous sign-in: Cloud says how to sign in, never a URL and headers form.
-        expect(await screen.findByText(cloudCopy.page.signInDesc)).toBeTruthy()
+        // Cloud mode lists saved Cloud rows only (none here): no account section, never a URL and headers form.
         expect(screen.queryByRole('textbox')).toBeNull()
-        expect(fetchedPaths(fetchMock)).toContain('/api/cloud/machines')
+        expect(fetchedPaths(fetchMock)).not.toContain('/api/cloud/machines')
         fireEvent.click(screen.getByRole('button', { name: new RegExp(en.settings.gateway.localDesc) }))
         const signOut = await screen.findByRole('button', { name: 'Sign out' })
 
@@ -618,7 +610,7 @@ describe('GatewaySettings', () => {
 
       render(<GatewaySettings embedded />)
       const row = (await screen.findByText('Research')).closest('[data-slot]') as HTMLElement
-      fireEvent.click(within(row).getByRole('button', { name: cloudCopy.page.useMachine }))
+      fireEvent.click(within(row).getByRole('button', { name: en.shell.gatewayMenu.switchToMachine }))
 
       await waitFor(() => expect(selectConnection).toHaveBeenCalledTimes(2))
       expect(selectConnection).toHaveBeenNthCalledWith(1, saved.id)
@@ -654,7 +646,7 @@ describe('GatewaySettings', () => {
 
       render(<GatewaySettings embedded />)
       const row = (await screen.findByText('Incomplete')).closest('[data-slot]') as HTMLElement
-      fireEvent.click(within(row).getByRole('button', { name: cloudCopy.page.useMachine }))
+      fireEvent.click(within(row).getByRole('button', { name: en.shell.gatewayMenu.switchToMachine }))
 
       await waitFor(() => expect(selectConnection).toHaveBeenCalledTimes(1))
       expect(oauthLogoutConnectionConfig).not.toHaveBeenCalled()
@@ -674,7 +666,7 @@ describe('GatewaySettings', () => {
 
       render(<GatewaySettings embedded />)
       const row = (await screen.findByText('Research')).closest('[data-slot]') as HTMLElement
-      fireEvent.click(within(row).getByRole('button', { name: cloudCopy.page.useMachine }))
+      fireEvent.click(within(row).getByRole('button', { name: en.shell.gatewayMenu.switchToMachine }))
 
       await waitFor(() => expect(selectConnection).toHaveBeenCalledTimes(1))
       expect(oauthLogoutConnectionConfig).not.toHaveBeenCalled()
@@ -694,7 +686,7 @@ describe('GatewaySettings', () => {
 
       render(<GatewaySettings embedded />)
       const row = (await screen.findByText('Research')).closest('[data-slot]') as HTMLElement
-      fireEvent.click(within(row).getByRole('button', { name: cloudCopy.page.useMachine }))
+      fireEvent.click(within(row).getByRole('button', { name: en.shell.gatewayMenu.switchToMachine }))
 
       await waitFor(() => expect(selectConnection).toHaveBeenCalledTimes(2))
       expect(window.hermesDesktop!.cloud!.login).toHaveBeenCalledTimes(1)
@@ -733,11 +725,11 @@ describe('GatewaySettings', () => {
       try {
         render(<GatewaySettings embedded />)
         const row = (await screen.findByText('Research')).closest('[data-slot]') as HTMLElement
-        expect(within(row).getByText(cloudCopy.page.active)).toBeTruthy()
-        fireEvent.click(within(row).getByRole('button', { name: 'Disconnect' }))
+        expect(within(row).getByText(en.settings.connections.currentPill)).toBeTruthy()
+        fireEvent.click(within(row).getByRole('button', { name: 'Remove' }))
 
         const dialog = await screen.findByRole('dialog')
-        fireEvent.click(within(dialog).getByRole('button', { name: 'Disconnect' }))
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }))
 
         await waitFor(() => expect(remove).toHaveBeenCalledExactlyOnceWith(saved.id))
         await waitFor(() => expect(selectConnection).toHaveBeenCalledWith('local', { preserveRoute: true }))

@@ -77,15 +77,6 @@ export const ERROR_CODE_KEYS = [
   // Raised by the desktop, never by the backend: the backend reported a turn
   // over after its events stopped, and no reply reached this window.
   'no_reply',
-  // The Nous free tier refused or could not serve the turn (agent/error_surface.py
-  // `free_tier_<kind>`). The backend's sentence rides in `message` and is the card body.
-  'free_tier_disabled',
-  'free_tier_rate_limited',
-  'free_tier_at_capacity',
-  'free_tier_model_not_free',
-  'free_tier_route',
-  'free_tier_outage',
-  'free_tier_refused',
   // A usage-window plan limit ran out and credits won't pay. The backend's
   // stop-line sentence (which limit, the reset, the way on) rides in `message`.
   'usage_window'
@@ -141,8 +132,8 @@ export interface UsageLimitSuggestion {
 
 export interface UsageLimitSurface {
   suggestions: UsageLimitSuggestion[]
-  /** agent/plan_limits.py::credits_action. use_credits: Keep going is off and there is a balance; add_credits:
-   * top up; add_credits_and_keep_going: both. Only use_credits gets its own button, the others open billing. */
+  /** agent/plan_limits.py::credits_action: add_credits / add_credits_and_keep_going
+   * both open the provider's own billing page (there is no in-app billing page). */
   credits?: 'add_credits' | 'add_credits_and_keep_going' | 'use_credits'
 }
 
@@ -343,12 +334,6 @@ export function formatCountdown(remainingMs: number): string {
   return hours > 0 ? `${hours}h ${tail}` : tail.replace(/^0/, '')
 }
 
-/** True when the Nous free tier refused or could not serve the turn: the way
- *  forward is the free sign-in (or another provider), never an OAuth re-login. */
-export function isFreeTierSurface(surface: ErrorSurface | null | undefined): boolean {
-  return typeof surface?.code === 'string' && surface.code.startsWith('free_tier_')
-}
-
 /** True when the failed turn's provider rejected an OAuth grant — the
  *  one-click recovery is re-running that provider's sign-in, not editing keys. */
 export function isOAuthReauthSurface(surface: ErrorSurface | null | undefined): surface is ErrorSurface & {
@@ -480,7 +465,6 @@ export type ErrorActionId =
   | 'retry_at_reset'
   | 'update_api_key'
   | 'sign_in_again'
-  | 'sign_in_free_tier'
   | 'connect_provider'
   | 'switch_provider'
   | 'choose_model'
@@ -494,9 +478,7 @@ export type ErrorActionId =
   | 'open_setup_guide_local'
   | 'open_model_settings'
   | 'switch_to_model'
-  | 'use_credits'
   | 'open_billing'
-  | 'upgrade_plan'
 
 export interface ErrorCardActions {
   primary: ErrorActionId | null
@@ -510,8 +492,7 @@ export const ERROR_SETUP_GUIDE_URLS = {
 
 /** Provider pages where the user fixes an account-level routing/privacy block. */
 const PROVIDER_SETTINGS_URLS: Record<string, string> = {
-  openrouter: 'https://openrouter.ai/settings/privacy',
-  nous: 'https://portal.nousresearch.com'
+  openrouter: 'https://openrouter.ai/settings/privacy'
 }
 
 /** The provider's own settings page (privacy/data policy), when Hermes knows one. */
@@ -526,11 +507,7 @@ const CODE_ACTIONS: Partial<Record<ErrorCodeKey, ErrorCardActions>> = {
   context_overflow: { primary: 'compress', secondary: 'start_new_session' },
   data_policy_denied: { primary: 'choose_model', secondary: 'start_new_session' },
   disk_full: { primary: 'open_hermes_folder', secondary: 'retry' },
-  free_tier_at_capacity: { primary: 'sign_in_free_tier', secondary: 'retry' },
-  // The allowance is several limits at once, so neither the card nor Retry promises a refresh.
-  free_tier_rate_limited: { primary: 'sign_in_free_tier', secondary: 'connect_provider' },
   format_error: { primary: 'switch_provider', secondary: 'start_new_session' },
-  free_tier_outage: { primary: 'retry' },
   model_not_found: { primary: 'choose_model' },
   payload_too_large: { primary: 'compress', secondary: 'start_new_session' },
   provider_policy_blocked: { primary: 'open_provider_settings', secondary: 'choose_model' },
@@ -549,13 +526,13 @@ const CODE_ACTIONS: Partial<Record<ErrorCodeKey, ErrorCardActions>> = {
   loop_error: { primary: 'retry', secondary: 'start_new_session' }
 }
 
-// A window plan's limit: switch to the plan's recommended model, else spend credits
-// (Use credits when Keep going is off with a balance, else Add credits via Billing).
-// An older backend sends no structured limit: Billing, or another model.
+// A usage window's limit: switch to a recommended model, else open the
+// provider's own billing page (Add credits). There is no in-app billing page.
+// An older backend sends no structured limit: billing, or another model.
 // Once the reset has passed the allowance is back, so a plain Retry replaces the scheduled one.
 function usageWindowActions(surface: ErrorSurface): ErrorCardActions {
   const limit = surface.usageLimit
-  const credits: ErrorActionId = limit?.credits === 'use_credits' ? 'use_credits' : 'open_billing'
+  const credits: ErrorActionId = 'open_billing'
 
   if (limit?.suggestions.length) {
     return { primary: 'switch_to_model', secondary: credits }
@@ -629,16 +606,18 @@ export function errorCardActions(surface: ErrorSurface | null | undefined): Erro
   }
 
   if (surface.code === 'data_policy_denied' && surface.freeModel) {
-    return { primary: 'upgrade_plan', secondary: 'start_new_session' }
+    return { primary: 'choose_model', secondary: 'start_new_session' }
   }
 
   if (byCode) {
     return byCode
   }
 
-  // Signing in is free and lifts the refusal; a transient one (rate limit) can also just be retried.
-  if (isFreeTierSurface(surface)) {
-    return surface.retryable ? { primary: 'sign_in_free_tier', secondary: 'retry' } : { primary: 'sign_in_free_tier' }
+  // The backend can still report a free-tier refusal (agent/error_surface.py
+  // `free_tier_<kind>`), but the free tier is gone: retrying it cannot help.
+  // The fix is the user's own provider, and nothing else is offered.
+  if (surface.code.startsWith('free_tier_')) {
+    return { primary: 'connect_provider' }
   }
 
   if (
@@ -675,10 +654,6 @@ export type ErrorCardSeverity = 'blocking' | 'degraded'
 const DEGRADED_ACTIONS: ReadonlySet<ErrorActionId> = new Set(['retry', 'retry_at_reset', 'continue'])
 
 export function errorCardSeverity(surface: ErrorSurface | null | undefined): ErrorCardSeverity {
-  if (surface?.code === 'free_tier_model_not_free') {
-    return 'degraded'
-  }
-
   if (surface?.code === 'agent_init_failed') {
     return 'blocking'
   }

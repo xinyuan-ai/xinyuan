@@ -13,7 +13,6 @@ import pytest
 
 from hermes_cli.proxy.adapters import ADAPTERS, get_adapter
 from hermes_cli.proxy.adapters.base import UpstreamAdapter, UpstreamCredential
-from hermes_cli.proxy.adapters.nous_portal import NousPortalAdapter
 from hermes_cli.proxy.adapters.xai import XAIGrokAdapter
 
 
@@ -29,8 +28,18 @@ from hermes_cli.proxy.adapters.xai import XAIGrokAdapter
 
 
 # ---------------------------------------------------------------------------
-# NousPortalAdapter
+# NousPortalAdapter (removed)
 # ---------------------------------------------------------------------------
+
+
+def test_nous_portal_adapter_is_removed():
+    """The Nous Portal upstream adapter is gone with the sign-in: the module
+    cannot be imported and the registry holds no ``nous_portal`` row."""
+    with pytest.raises(ModuleNotFoundError):
+        import hermes_cli.proxy.adapters.nous_portal  # noqa: F401
+    assert "nous_portal" not in ADAPTERS
+    with pytest.raises(ValueError, match="Unknown proxy upstream provider"):
+        get_adapter("nous_portal")
 
 
 def _write_auth_store(hermes_home: Path, nous_state: dict[str, Any]) -> Path:
@@ -43,81 +52,10 @@ def _write_auth_store(hermes_home: Path, nous_state: dict[str, Any]) -> Path:
     return auth_path
 
 
-def test_nous_adapter_never_waits_on_a_free_tier_challenge_under_its_lock(tmp_path, monkeypatch):
-    """Every proxied request queues on the adapter lock, so the credential read inside it is a
-    background caller: a browser challenge is announced and raised, never waited on."""
-    from hermes_cli import anon_challenge
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-    _write_auth_store(tmp_path, {"access_token": "a", "refresh_token": "r"})
-    seen = []
-
-    def resolve(**_kwargs):
-        seen.append(anon_challenge._background.get())
-        return {"api_key": "k", "expires_at": "2099-01-01T00:00:00Z",
-                "base_url": "https://inference-api.nousresearch.com/v1"}
-
-    with patch("hermes_cli.proxy.adapters.nous_portal.resolve_nous_runtime_credentials", side_effect=resolve):
-        NousPortalAdapter().get_credential()
-    assert seen == [True]
-
-
-def test_nous_adapter_concurrent_refresh_serialized(tmp_path, monkeypatch):
-    """Two parallel get_credential() calls must serialize through the lock."""
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-    _write_auth_store(tmp_path, {
-        "access_token": "a", "refresh_token": "r",
-    })
-
-    call_log: list = []
-    in_flight = threading.Event()
-    overlap_detected = threading.Event()
-    counter = [0]
-    counter_lock = threading.Lock()
-
-    def serializing_refresh(**kwargs):
-        # If another thread is already inside refresh, the lock is broken.
-        if in_flight.is_set():
-            overlap_detected.set()
-        in_flight.set()
-        try:
-            call_log.append(threading.current_thread().ident)
-            # Simulate refresh latency so any race window is exposed.
-            import time
-            time.sleep(0.05)
-            with counter_lock:
-                counter[0] += 1
-                idx = counter[0]
-            return {
-                "api_key": f"key-{idx}",
-                "expires_at": "2099-01-01T00:00:00Z",
-                "base_url": "https://inference-api.nousresearch.com/v1",
-            }
-        finally:
-            in_flight.clear()
-
-    adapter = NousPortalAdapter()
-    results: list = []
-    errors: list = []
-
-    def worker():
-        try:
-            results.append(adapter.get_credential().bearer)
-        except Exception as exc:  # pragma: no cover - shouldn't happen
-            errors.append(exc)
-
-    with patch(
-        "hermes_cli.proxy.adapters.nous_portal.resolve_nous_runtime_credentials",
-        side_effect=serializing_refresh,
-    ):
-        threads = [threading.Thread(target=worker) for _ in range(3)]
-        for t in threads:
-            t.start()
-        for t in threads:
-            t.join()
-
-    assert not errors, f"workers errored: {errors}"
-    assert len(results) == 3
-    assert len(call_log) == 3
+def test_nous_adapter_is_gone_not_serialized(tmp_path, monkeypatch):
+    """The two tests this replaces pinned the removed adapter's lock behaviour;
+    with the adapter gone there is nothing to serialize."""
+    test_nous_portal_adapter_is_removed()
     assert not overlap_detected.is_set(), "refresh calls overlapped — lock is broken"
     assert all(r.startswith("key-") for r in results)
 

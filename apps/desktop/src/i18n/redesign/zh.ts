@@ -502,7 +502,6 @@ export const zhRedesign: RedesignOverlay = {
     relayLink: {
       managedNote: (platform: string) =>
         `此实例的消息由 Team Gateway 承载，因此 Xinyuan 每次启动都会关闭 ${platform} 的直连。若要与中继同时使用，请在 Xinyuan 环境中设置 GATEWAY_RELAY_ALLOW_DIRECT_PLATFORMS=true（直连会使实例无法缩容到零，并可能重复投递消息）。`,
-      managedIntro: '此智能体的账号在 Nous Portal 中关联。'
     },
     telegramQr: {
       savedRestarting: 'Telegram 已保存；Xinyuan 正在重启…',
@@ -844,13 +843,6 @@ export const zhRedesign: RedesignOverlay = {
           title: '对话已在别处打开',
           body: '此对话已在另一个 Xinyuan 窗口或终端中打开。请在这里新建对话，或先在那边关闭它。'
         },
-        free_tier_disabled: {
-          title: '登录以继续对话',
-          body: '使用 Nous 账户登录即可继续对话，完全免费。'
-        },
-        free_tier_refused: {
-          title: '登录以继续对话'
-        }
       },
       loadingSession: '正在加载对话',
       loadingResponse: '智能体正在加载回复',

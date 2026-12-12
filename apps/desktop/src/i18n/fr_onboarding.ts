@@ -88,11 +88,11 @@ export const frOnboarding: TranslationOverrides['onboarding'] = {
   qwenOAuthDiscontinued:
     'La connexion OAuth de Qwen a été abandonnée. Exécutez cette commande dans un terminal, choisissez un fournisseur Qwen avec clé API, puis revenez et choisissez « Je me suis connecté » :',
   signedIn: 'Je me suis connecté',
+  signedInAsLabel: 'Connecté en tant que',
   deviceCodeOpened: provider => `Nous avons ouvert ${provider} dans votre navigateur. Entrez ce code là-bas :`,
   reopenVerification: 'Rouvrir la page de vérification',
   copy: 'Copier',
   defaultModel: 'Modèle par défaut',
-  freeTier: 'Gratuit',
   pro: 'Pro',
   free: 'Gratuit',
   price: (input, output) => `${input} entrant / ${output} sortant par Mtok`,

@@ -57,14 +57,14 @@ export const enRedesign: RedesignOverlay = {
     },
     dialog: {
       disconnectBody:
-        'This disconnects the account for all agents using the same Nous account, not just this agent. You can connect again at any time.',
+        'This disconnects the account for all agents using the same account, not just this agent. You can connect again at any time.',
       appSwitch: (name: string) => `The agent can use ${name}`,
-      nousLine: 'Nous apps follow your account, not the agent.',
+      nousLine: 'Connected apps follow your account, not the agent.',
       rulesSignIn: 'Sign in to change what the agent may do here.'
     },
     accounts: {
       removeBody:
-        'This removes the connected account for all agents using the same Nous account, not just this agent. Your other accounts stay connected.'
+        'This removes the connected account for all agents using the same account, not just this agent. Your other accounts stay connected.'
     },
     tools: {
       summaryTitle: (name: string) => `What the agent may do with ${name}`,
@@ -1006,15 +1006,6 @@ export const enRedesign: RedesignOverlay = {
   updates: {
     applyStatus: {
       noReturn: 'Backend didn’t come back online. The update may not have completed — check the machine running Xinyuan.'
-    }
-  },
-  freeTier: {
-    busyBody: wait =>
-      `Xinyuan couldn't finish signing you in because the Nous service is busy. Try again in ${wait}. Your chat is still here in the meantime.`,
-    unreachableBody:
-      "Xinyuan couldn't reach the Nous service to finish signing you in. Check your internet connection and try again. Your chat is still here.",
-    setupFailed: {
-      locked: "This chat can't continue without signing in. Sign in or create a free Nous account to keep going."
     }
   },
   zones: {

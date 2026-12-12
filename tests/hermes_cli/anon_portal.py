@@ -115,7 +115,7 @@ class FakePortal:
 def install_portal(monkeypatch, tmp_path, fake: FakePortal | None = None) -> FakePortal:
     """Route every Nous HTTP client at *fake*, isolate the stores, and reset the per-process memos.
 
-    One transport seam: ``httpx.Client`` itself, which ``auth_nous._nous_http_client`` and
+    One transport seam: ``httpx.Client`` itself, which ``auth._nous_http_client`` and
     ``resolve_nous_access_token`` both construct."""
     from hermes_cli import anon_auth, free_tier_bootstrap
     from hermes_cli import auth as auth_mod

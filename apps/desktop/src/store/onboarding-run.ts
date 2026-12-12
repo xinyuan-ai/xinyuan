@@ -20,7 +20,6 @@ import { atom, computed } from 'nanostores'
 import { getRuntimeI18nLocale } from '@/i18n/runtime'
 import type { GatewayRequester } from '@/lib/yolo-session'
 
-import { ackFreeTierNotice } from './free-tier'
 import { activeGatewayConnectionId } from './gateway'
 import { $gatewayReadyAt } from './live-sync'
 import { clearFreeTierIntro } from './onboarding'
@@ -234,14 +233,11 @@ export async function startOnboarding(
   }
 }
 
-// The onboarding intro is the free-tier introduction, as on main: the ready screen must not follow it.
-function ackFreeTierIntro(request: OnboardingRequest): void {
+// The onboarding intro used to be the free-tier introduction: the ready screen
+// must not follow it. The free tier is gone (v1.0.0-xinyuan.2), so there is no
+// notice left to ack — just take the (never shown) ready screen down.
+function ackFreeTierIntro(_request: OnboardingRequest): void {
   clearFreeTierIntro()
-  void ackFreeTierNotice(request).then(acked => {
-    if (acked) {
-      clearFreeTierIntro()
-    }
-  })
 }
 
 // Skip setup's ending, like main's: the run is over and a fresh chat opens in the onboarding profile.

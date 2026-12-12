@@ -2,7 +2,7 @@
 
 The install account is the DEFAULT profile's model-provider sign-in (``resolve_nous_access_token()``
 under :func:`default_scope`): the Nous sign-in is global by design (one shared grant every profile
-mirrors through ``auth_nous``'s shared store), so Cloud machines are read once for the whole Xinyuan,
+mirrors through the shared store), so Cloud machines are read once for the whole Xinyuan,
 never per request profile; every caller binds :func:`default_scope` (the ``/api/cloud/*`` routes and
 the relay's machine passes). It is never removed here (that is ``hermes auth logout nous``).
 An account is one person in one team: key ``{sub}:{org id}``.
@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any, Literal, Optional
 
 from hermes_cli import auth as _auth
-from hermes_cli.auth_nous import _scope_values
+from hermes_cli.auth import _scope_values
 from hermes_cli import gateway_connections as store
 from hermes_cli import ui_preferences
 from hermes_cli.web_server_profiles import _config_profile_scope
@@ -96,9 +96,9 @@ def is_held(account: Account) -> bool:
 
 def _install_portal() -> str:
     from hermes_cli.auth import get_provider_auth_state
-    from hermes_cli.auth_nous import _nous_portal_base_url
+    from hermes_cli.auth import _portal_base_url_for_state
 
-    return _nous_portal_base_url(get_provider_auth_state("nous") or {})
+    return _portal_base_url_for_state(get_provider_auth_state("nous") or {})
 
 
 def portal_base_url() -> str:

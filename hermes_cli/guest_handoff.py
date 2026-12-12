@@ -7,7 +7,7 @@ the account is saved, and the result (the account email, what moved, what needs 
 shown afterwards. Two halves:
 
 - :func:`note_replacement` runs at the lowest write seams (``auth._store_provider_state`` and
-  ``auth_nous._write_shared_nous_state``), under the caller's auth-store locks, whenever a non-guest
+  ``auth._write_shared_nous_state``), under the caller's auth-store locks, whenever a non-guest
   Nous state replaces a guest. It writes a pending record and does no network. Records sit beside
   the shared Nous store, keyed by a hash of the ``anon_`` credential.
 - :func:`drain` makes one attempt per due record, outside every lock: each sign-in surface calls it
@@ -76,7 +76,7 @@ def _home_key() -> str:
 
 
 def _records_path() -> Path:
-    from hermes_cli.auth_nous import _nous_shared_store_path
+    from hermes_cli.auth import _nous_shared_store_path
     return _nous_shared_store_path().with_name(HANDOFF_FILENAME)
 
 
@@ -216,14 +216,14 @@ def _refresh_account_token() -> None:
 def _post(anon_token: str, bearer: str, account: dict[str, Any]) -> tuple[str, dict[str, Any], Optional[float]]:
     from agent.retry_utils import parse_retry_after_seconds
     from hermes_cli.anon_auth import _anon_headers
-    from hermes_cli.auth import _nous_portal_base_url, _resolve_verify
+    from hermes_cli.auth import _portal_base_url_for_state, _resolve_verify
     from hermes_cli.auth_constants import httpx
-    from hermes_cli.auth_nous import _nous_http_client
+    from hermes_cli.auth import _nous_http_client
     verify = _resolve_verify(insecure=None, ca_bundle=None, auth_state=account)
     try:
         with _nous_http_client(CLAIM_TIMEOUT_SECONDS, verify) as client:
             response = client.post(
-                f"{_nous_portal_base_url(account).rstrip('/')}/api/anonymous/claim",
+                f"{_portal_base_url_for_state(account).rstrip('/')}/api/anonymous/claim",
                 headers={**_anon_headers(), "authorization": f"Bearer {bearer}"}, json={"token": anon_token})
     except httpx.HTTPError as exc:
         return _RETRY, {"error": "unreachable", "detail": type(exc).__name__}, None

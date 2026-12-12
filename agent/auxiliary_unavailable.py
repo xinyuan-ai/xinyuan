@@ -51,7 +51,7 @@ def _quarantined_nous_error(exc: BaseException, state: Optional[dict]) -> BaseEx
     remediation sentence with a space, so an unterminated message reads "Invalid refresh token Run …".
     """
     from hermes_cli.auth import AuthError
-    from hermes_cli.auth_nous import _terminal_quarantine_marker
+    from hermes_cli.auth import _terminal_quarantine_marker
 
     with contextlib.suppress(Exception):
         marker = _terminal_quarantine_marker(state or {})

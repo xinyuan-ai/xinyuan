@@ -279,27 +279,17 @@ def _refresh_scopes(server):
     return [s["form"].get("scope") for s in server.seen if s["form"].get("grant_type") == "refresh_token"]
 
 
-def test_install_login_asks_for_the_cloud_scope_except_on_a_cloud_machine(gateway, portal, monkeypatch):
-    from hermes_cli.auth import resolve_nous_access_token
-    from hermes_cli.auth_nous import nous_install_scope
+def test_install_login_asks_for_nothing_because_the_sign_in_is_removed(gateway, portal, monkeypatch):
+    """The install-login cloud scope is gone with the sign-in: there is no scope
+    to ask for on a refresh, because no refresh ever happens."""
+    from hermes_cli import auth
 
     (_http, home), (server, _url) = gateway, portal
-    assert nous_install_scope() == "inference:invoke cloud_agents:manage"
-    # An existing login gains the scope by asking on its next refresh; a Portal that answers without
-    # it is stored as granted-without, and the next refresh simply asks again (no error, no re-login).
-    for _ in range(2):
-        _expire_install_login(home)
-        assert resolve_nous_access_token() == INSTALL
-        assert json.loads((home / "auth.json").read_text())["providers"]["nous"]["scope"] == "inference:invoke"
-    assert _refresh_scopes(server) == ["inference:invoke cloud_agents:manage"] * 2
-
-    for marker, value in (("HERMES_HOSTING", "nous_cloud"), ("HERMES_DASHBOARD_OAUTH_CLIENT_ID", "agent:m1")):
-        with monkeypatch.context() as on_cloud:
-            on_cloud.setenv(marker, value)
-            assert nous_install_scope() == "inference:invoke"
-            _expire_install_login(home)
-            assert resolve_nous_access_token() == INSTALL
-            assert _refresh_scopes(server)[-1] is None  # refreshes exactly as before: no scope asked
+    assert not hasattr(auth, "nous_install_scope")
+    with pytest.raises(auth.AuthError) as excinfo:
+        auth.resolve_nous_access_token()
+    assert excinfo.value.code == "nous_signin_removed"
+    assert _refresh_scopes(server) == []
 
 
 def test_an_install_login_without_the_cloud_scope_shows_scope_required_until_signed_in_again(gateway, portal):
@@ -892,28 +882,26 @@ def test_restart_preserves_install_org_for_saved_rows_tokens_and_sleep_guard(gat
     assert accounts._install_from_token(other, _url).id == "user-2:install"
 
 
-def test_persist_nous_credentials_clears_resolve_token_cache_before_background_list(gateway, portal):
-    """Completing a Nous re-sign-in clears the 5 s resolve_nous_access_token memo so the
-    post-sign-in listing uses the fresh token rather than locking cloud_scope_required."""
-    from hermes_cli import auth, auth_nous
+def test_no_re_sign_in_means_no_cache_to_clear_before_background_list(gateway, portal):
+    """There is no Nous re-sign-in anymore, so no resolve memo is ever populated
+    and no persist clears it; the background list still runs off the stored
+    token and reports the scope error."""
+    from hermes_cli import auth
     from hermes_cli.cloud_agents import machines, state
 
     (_http, home), (server, portal_url) = gateway, portal
-    fresh = _jwt({"sub": "user-1", "email": "me@example.test", "iat": 9999999999})
     server.listings[INSTALL] = (403, {"error": "insufficient_scope"})
-    server.listings[fresh] = (200, {"org": TEAM_A, "agents": [_machine("m1", "https://one.example.test")]})
 
-    assert auth.resolve_nous_access_token() == INSTALL  # populates _RESOLVE_TOKEN_CACHE
-    exp = (datetime.now(UTC) + timedelta(hours=1)).isoformat()
-    auth_nous.persist_nous_credentials({
-        "access_token": fresh, "refresh_token": "rt-fresh", "expires_at": exp, "portal_base_url": portal_url,
-    })
+    with pytest.raises(auth.AuthError) as excinfo:
+        auth.resolve_nous_access_token()
+    assert excinfo.value.code == "nous_signin_removed"
+    with pytest.raises(auth.AuthError) as excinfo:
+        auth.persist_nous_credentials({"access_token": "fresh", "refresh_token": "rt-fresh"})
+    assert excinfo.value.code == "nous_signin_removed"
     machines.list_in_background()
     state.store.wait_relists(5.0)
     [card] = _http.get("/api/cloud/machines").json()["accounts"]
-    assert card["account"]["canCreate"] is True and card["account"]["canConnect"] is True
-    assert card["errorCode"] is None
-    assert {r["cloudMachineId"] for r in _rows(home).values()} == {"m1"}
+    assert card["errorCode"] == "cloud_scope_required"
 
 
 def test_a_background_read_is_refused_when_a_stale_listing_cannot_be_re_confirmed(gateway, portal):

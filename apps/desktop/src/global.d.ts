@@ -317,8 +317,8 @@ declare global {
         discover: (org?: string) => Promise<DesktopCloudDiscoverResult>
         agentSignIn: (dashboardUrl: string, agentId?: string) => Promise<DesktopCloudAgentSignInResult>
         // Every Nous account the attached gateway holds and its machines (electron/cloud-machines-types.ts).
-        // The Webapp's browser bridge sets the renderer REST client here; native Desktop resolves the
-        // same client through cloudMachinesBridge() (src/app/settings/cloud-machines-state.ts).
+        // The Webapp's browser bridge sets the renderer REST client here; native Desktop no longer
+        // lists machines from Settings (the Cloud machines page was deleted with the Nous sign-in).
         machines?: CloudMachinesBridge
       }
       profile: {

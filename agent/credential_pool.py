@@ -1767,14 +1767,18 @@ class CredentialPool(CredentialPoolSelectionMixin, CredentialPoolAdminMixin, Cre
                 # it here emptied the pool for ~120 sessions. The caller's retry re-syncs once the winner persisted.
                 logger.debug("Nous refresh skipped: auth store lock busy; not benching entry")
                 return entry
-            if auth_mod._is_terminal_nous_refresh_error(exc):
+            if (isinstance(exc, auth_mod.AuthError) and exc.provider == "nous"
+                    and exc.code in {"invalid_grant", "invalid_token", "refresh_token_reused",
+                                     "nous_auth_missing", "nous_auth_missing_access_token",
+                                     "nous_auth_missing_refresh_token"}
+                    and exc.relogin_required):
                 logger.warning(
                     "Nous refresh token is terminally invalid (%s); clearing local token state. "
                     "Re-run 'hermes auth add nous' to sign in again.", exc)
                 self._clear_terminal_nous_state(entry, exc)
                 self._quarantine_sources(
                     entry,
-                    {auth_mod.NOUS_DEVICE_CODE_SOURCE, f"manual:{auth_mod.NOUS_DEVICE_CODE_SOURCE}"},
+                    {"device_code", "manual:device_code"},
                 )
                 self._mark_dead_refresh_grant(entry, exc)
                 return None

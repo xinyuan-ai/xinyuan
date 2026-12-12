@@ -69,11 +69,11 @@ export const zhOnboarding: TranslationOverrides['onboarding'] = {
   qwenOAuthDiscontinued:
     'Qwen OAuth 登录已停用。请在终端运行此命令，选择使用 API 密钥的 Qwen 提供商，然后回来选择“我已登录”：',
   signedIn: '我已登录',
+  signedInAsLabel: '已登录为',
   deviceCodeOpened: provider => `已在浏览器中打开 ${provider}。请在那里输入此代码：`,
   reopenVerification: '重新打开验证页面',
   copy: '复制',
   defaultModel: '默认模型',
-  freeTier: '免费层',
   pro: 'Pro',
   free: '免费',
   price: (input, output) => `${input} 输入 / ${output} 输出每 Mtok`,

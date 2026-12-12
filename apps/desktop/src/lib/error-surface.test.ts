@@ -189,6 +189,10 @@ describe('error copy never names a hidden Retry', () => {
 })
 
 describe('free-tier refusals', () => {
+  // The free tier is gone (v1.0.0-xinyuan.2): the backend can still report a
+  // `free_tier_<kind>` code, but there is no sign-in left to offer. The card
+  // points at the user's own provider instead, and the backend's own sentence
+  // (when it sent one) stays the body.
   const surface = parseErrorSurface({
     code: 'free_tier_disabled',
     layer: 'provider',
@@ -197,24 +201,22 @@ describe('free-tier refusals', () => {
     retryable: false
   })!
 
-  it('carries the backend sentence and offers the free sign-in, never an OAuth re-login', () => {
+  it('carries the backend sentence and offers the own provider, never an OAuth re-login', () => {
     expect(surface.message).toBe('Using Hermes without signing in is switched off right now. To sign in: /login.')
-    expect(errorCardActions(surface)).toEqual({ primary: 'sign_in_free_tier' })
+    expect(errorCardActions(surface)).toEqual({ primary: 'connect_provider' })
   })
 
-  it('renders the backend sentence as the body under its own title', () => {
+  it('renders the backend sentence as the body under the layer title', () => {
     const { body, title } = errorCardText(en.assistant.thread, surface)
-    expect(title).toBe(en.assistant.thread.errorCodes.free_tier_disabled.title)
+    expect(title).toBe(en.assistant.thread.errorLayers.provider)
     expect(body).toBe(surface.message)
   })
 
-  it('falls back to the table body when an older backend sent no sentence', () => {
+  it('falls back to the layer body when an older backend sent no sentence', () => {
     const bare = parseErrorSurface({ code: 'free_tier_rate_limited', layer: 'provider', retryable: true })!
-    expect(errorCardText(en.assistant.thread, bare).body).toBe(
-      en.assistant.thread.errorCodes.free_tier_rate_limited.body
-    )
+    expect(errorCardText(en.assistant.thread, bare).body).toBe(en.assistant.thread.errorLayerBodies.provider)
     // No refresh is promised, so the card offers the two ways on instead of Retry.
-    expect(errorCardActions(bare)).toEqual({ primary: 'sign_in_free_tier', secondary: 'connect_provider' })
+    expect(errorCardActions(bare)).toEqual({ primary: 'connect_provider' })
   })
 })
 
@@ -287,7 +289,7 @@ describe('usage-window refusal', () => {
     )
   })
 
-  it('with a structured limit: one-click Switch to <model> and Use credits, no provider menu', () => {
+  it('with a structured limit: one-click Switch to <model> and Open billing, no provider menu', () => {
     const surface = parseErrorSurface({
       code: 'usage_window',
       layer: 'billing',
@@ -309,9 +311,9 @@ describe('usage-window refusal', () => {
         { label: 'bad', model: 'bad', note: '', provider: 'nous' }
       ]
     })
-    expect(errorCardActions(surface)).toEqual({ primary: 'switch_to_model', secondary: 'use_credits' })
+    expect(errorCardActions(surface)).toEqual({ primary: 'switch_to_model', secondary: 'open_billing' })
 
-    // No balance: Add credits (Billing) instead of Use credits.
+    // No balance: Add credits (provider billing page) instead of spending credits.
     const add = parseErrorSurface({
       code: 'usage_window',
       layer: 'billing',
@@ -321,7 +323,7 @@ describe('usage-window refusal', () => {
 
     expect(errorCardActions(add)).toEqual({ primary: 'open_billing' })
 
-    // Keep going off and no balance: both steps live on the Billing page, so Open billing (not Use credits).
+    // Keep going off and no balance: both steps live on the provider billing page, so Open billing.
     const both = parseErrorSurface({
       code: 'usage_window',
       layer: 'billing',
@@ -449,7 +451,7 @@ describe('error card actions: one main action, at most one second option', () =>
 
     expect(severity({ code: 'rate_limit', layer: 'provider', retryable: true })).toBe('degraded')
     expect(severity({ code: 'truncated', layer: 'provider', retryable: true })).toBe('degraded')
-    expect(severity({ code: 'free_tier_model_not_free', layer: 'provider', retryable: false })).toBe('degraded')
+    expect(severity({ code: 'free_tier_model_not_free', layer: 'provider', retryable: false })).toBe('blocking')
     expect(severity({ auth_kind: 'api_key', code: 'auth', layer: 'auth', retryable: false })).toBe('blocking')
     expect(severity({ code: 'agent_init_failed', layer: 'runtime', retryable: true })).toBe('blocking')
     expect(severity({ code: 'SESSION_OWNER_UNCONFIRMED', layer: 'gateway', retryable: false })).toBe('blocking')

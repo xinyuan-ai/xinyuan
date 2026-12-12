@@ -1,4 +1,4 @@
-import { cloudMachinesCopy } from '@/app/settings/cloud-machines-copy'
+import { cloudSignInCopy } from '@/lib/cloud-signin-copy'
 import { getRuntimeI18nLocale } from '@/i18n/runtime'
 import { CLOUD_WAKE_TIMEOUT_MS } from '@/lib/with-timeout'
 import { type AppNotification, dismissNotification, notify } from '@/store/notifications'
@@ -18,7 +18,7 @@ const WAKING_NOTICE_AFTER_MS = 1_500
  *  once it outlasts a warm answer, for Desktop and the Webapp alike: one notice per machine. */
 export async function wakingWhile<T>(connectionId: string, label: string, work: Promise<T>): Promise<T> {
   const noticeId = `${WAKING_NOTICE_PREFIX}${connectionId}`
-  const message = cloudMachinesCopy(getRuntimeI18nLocale()).waking(label)
+  const message = cloudSignInCopy(getRuntimeI18nLocale()).waking(label)
   const notice = setTimeout(
     () => notify({ durationMs: CLOUD_WAKE_TIMEOUT_MS, id: noticeId, kind: 'info', message }),
     WAKING_NOTICE_AFTER_MS

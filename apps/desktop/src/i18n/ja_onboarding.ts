@@ -70,11 +70,11 @@ export const jaOnboarding: TranslationOverrides['onboarding'] = {
   qwenOAuthDiscontinued:
     'Qwen OAuth サインインは提供終了しました。ターミナルでこのコマンドを実行し、API キーを使う Qwen プロバイダーを選んでから、戻って「サインインしました」を選択してください:',
   signedIn: 'サインインしました',
+  signedInAsLabel: 'サインイン済み：',
   deviceCodeOpened: provider => `${provider} をブラウザーで開きました。そこにこのコードを入力してください:`,
   reopenVerification: '確認ページを再度開く',
   copy: 'コピー',
   defaultModel: 'デフォルトモデル',
-  freeTier: '無料プラン',
   pro: 'Pro',
   free: '無料',
   price: (input, output) => `${input} 入力 / ${output} 出力 per Mtok`,

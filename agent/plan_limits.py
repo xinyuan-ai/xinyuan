@@ -51,7 +51,7 @@ class ModelSuggestion:
 @dataclass(frozen=True)
 class CreditsOption:
     """The second way on, past a limit: spend top-up credits (the action comes from :func:`credits_action`).
-    Interactive surfaces render it as a button; messaging points at the Portal (a chat button could spend
+    Interactive surfaces render it as a button; messaging points at your provider (a chat button could spend
     the owner's money for anyone in the room)."""
     action: str     # USE_CREDITS | ADD_CREDITS | ADD_CREDITS_AND_KEEP_GOING
 
@@ -155,20 +155,9 @@ def _plan_usage() -> Any:
 
 
 def _portal_free_models() -> list[str]:
-    """The Portal's free picks, from what this profile already holds for its own Portal (in-process,
-    else its last copy on disk). Never fetches: this runs mid-turn."""
-    try:
-        from hermes_cli import models as m
-        base = m._resolve_nous_portal_url()
-        payload = (m._nous_recommended_cache.get((m._pricing_profile_key(), base)) or (None,))[0]
-        if not payload:
-            disk = m._read_nous_recommended_disk(base)
-            payload = disk[0] if disk else None
-        entries = payload.get("freeRecommendedModels") if isinstance(payload, dict) else None
-        return [n for e in (entries or []) if (n := m._extract_model_name(e))]
-    except Exception:
-        logger.debug("Portal free models unavailable", exc_info=True)
-        return []
+    """The provider's free picks. The Nous Portal is gone (v1.0.0-xinyuan.2), so there is no Portal
+    cache to read: always empty. Callers fall back to the plan's featured models."""
+    return []
 
 
 def _fits_context(model: str, needed_tokens: Optional[int], base_url: str) -> bool:
@@ -187,7 +176,7 @@ def suggest_models(
     current_model: str, gauges: Iterable[Any], *, pricing: Optional[dict] = None, featured: Iterable[str] = (),
     needed_tokens: Optional[int] = None, base_url: str = "", limit: int = _MAX_SUGGESTIONS,
 ) -> tuple[ModelSuggestion, ...]:
-    """The plan's recommended models (in order) that the full gauges do not block, then the Portal's free picks.
+    """The plan's recommended models (in order) that the full gauges do not block, then the provider's free picks.
     Never the current model, only a model whose context window holds the conversation."""
     gauges = tuple(gauges)
     pool = [m for m in featured if isinstance(m, str) and m]
@@ -262,15 +251,16 @@ def limit_hit(agent: Any, *, message: str, needed_tokens: Optional[int] = None) 
 # ── copy ─────────────────────────────────────────────────────────────────────────────────────────
 
 def portal_wording(text: str) -> str:
-    """A refusal line for a surface without ``/billing topup`` (messaging): point its credits steps at the Portal."""
-    return (text.replace("turn on Keep going in /billing topup", "turn on Keep going in the Portal")
-            .replace("(turn on in /billing topup)", "(turn on in the Portal)")
-            .replace("/billing topup to add credits", "add credits in the Portal")
-            .replace("add credits in /billing topup", "add credits in the Portal"))
+    """A refusal line for a surface without an in-app billing page (messaging):
+    point its credits steps at the user's own provider."""
+    return (text.replace("turn on Keep going in /billing topup", "turn on Keep going with your provider")
+            .replace("(turn on in /billing topup)", "(turn on with your provider)")
+            .replace("/billing topup to add credits", "add credits with your provider")
+            .replace("add credits in /billing topup", "add credits with your provider"))
 
 
 def chat_refusal_wording(text: str, resets_at: Any = None) -> str:
-    """A refusal sent to a chat: credits steps point at the Portal (:func:`portal_wording`), and the reset
+    """A refusal sent to a chat: credits steps point at your provider (:func:`portal_wording`), and the reset
     reads as a duration ("resets in 3h"), since the gateway's clock is not the reader's time zone."""
     text = portal_wording(text)
     if isinstance(resets_at, (int, float)) and not isinstance(resets_at, bool) and resets_at > 0:
@@ -290,10 +280,10 @@ def suggestion_phrase(s: ModelSuggestion) -> str:
     return f"{s.label} ({s.note})"
 
 
-def next_steps_text(hit: LimitHit, *, model_command: str = "/model", topup_command: Optional[str] = "/billing topup",
+def next_steps_text(hit: LimitHit, *, model_command: str = "/model", topup_command: Optional[str] = None,
                     portal: bool = False) -> str:
     """One line on how to keep going, for a surface without buttons. ``model_command`` is the platform's
-    own spelling (e.g. ``!model``). ``portal``: point at the Portal for credits (messaging),
+    own spelling (e.g. ``!model``). ``portal``: point at your provider for credits (messaging),
     instead of a command that would spend from the chat."""
     parts: list[str] = []
     if hit.suggestions:
@@ -301,17 +291,17 @@ def next_steps_text(hit: LimitHit, *, model_command: str = "/model", topup_comma
     else:
         parts.append(f"Pick another model with {model_command}")
     if hit.credits is not None:
-        where = "the Portal" if portal or not topup_command else topup_command
+        where = "your provider" if portal or not topup_command else topup_command
         if hit.credits.action == USE_CREDITS:
-            parts.append(f"turn on Keep going in {where} to use credits")
+            parts.append(f"turn on Keep going with {where} to use credits")
         elif hit.credits.action == ADD_CREDITS_AND_KEEP_GOING:
-            parts.append(f"add credits and turn on Keep going in {where}")
+            parts.append(f"add credits and turn on Keep going with {where}")
         else:
-            parts.append(f"add credits {'in' if where == 'the Portal' else 'with'} {where}")
+            parts.append(f"add credits with {where}")
     return ", or ".join(parts) + "."
 
 
-def limit_next_steps_from_payload(limit: dict, *, model_command: str = "/model", topup_command: Optional[str] = "/billing topup",
+def limit_next_steps_from_payload(limit: dict, *, model_command: str = "/model", topup_command: Optional[str] = None,
                                   portal: bool = False, markup: bool = False) -> str:
     """:func:`next_steps_text` for a :meth:`LimitHit.to_payload` dict (what the result carries). ``markup``
     bolds the commands for a Rich panel."""

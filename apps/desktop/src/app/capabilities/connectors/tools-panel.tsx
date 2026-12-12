@@ -26,7 +26,9 @@ export interface HostedToolsPanelProps {
   disabledTools?: readonly string[]
   onDisconnect: () => void
   onRetryRules?: () => void
-  onSignIn: () => void
+  /** The free-tier sign-in this used to offer is gone (v1.0.0-xinyuan.2):
+   *  omit it and the tools list shows no sign-in line. */
+  onSignIn?: () => void
   policy: ConnectorPolicyView
   readOnly?: boolean
   rulesSignedOut?: boolean

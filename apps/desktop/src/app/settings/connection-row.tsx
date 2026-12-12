@@ -22,14 +22,6 @@ import { machineRowFacts } from '@/store/machine-status'
 import { $gatewayState } from '@/store/session'
 import { usePortalShell } from '@/store/shell-variant'
 
-import { useCloudMachinesCopy } from './cloud-machines-copy'
-import {
-  accountTeamName,
-  type CloudConnectionOrigin,
-  machineStatusKind,
-  machineStatusLabel,
-  STATUS_TONE
-} from './cloud-machines-state'
 import { connectionAddress, connectionAgentCount, type ConnectionStatus, connectionStatus } from './connection-status'
 import { ListRow, Pill } from './primitives'
 import { useSettingsPagesCopy } from './settings-pages-copy'
@@ -60,8 +52,6 @@ interface ConnectionActions {
 }
 
 interface ConnectionRowProps extends ConnectionActions {
-  /** The Hermes Cloud account and machine behind a connection Xinyuan saved automatically. */
-  cloudOrigin?: CloudConnectionOrigin
   isCurrent: boolean
   kindMeta: ConnectionKindMeta
   /** Every saved connection, to name another entry that reaches the same backend. */
@@ -79,9 +69,8 @@ function connectionDescription(conn: DesktopRegistryConnection, kindMeta: Connec
 }
 
 /** One saved connection: kind icon, name and state pills, endpoint, and its actions. */
-export function ConnectionRow({ cloudOrigin, isCurrent, kindMeta, peers, ...actions }: ConnectionRowProps) {
+export function ConnectionRow({ isCurrent, kindMeta, peers, ...actions }: ConnectionRowProps) {
   const { t } = useI18n()
-  const cloudCopy = useCloudMachinesCopy()
   const s = t.settings.connections
   const redesign = usePortalShell()
   const { conn, isPrimary } = actions
@@ -95,7 +84,6 @@ export function ConnectionRow({ cloudOrigin, isCurrent, kindMeta, peers, ...acti
     return (
       <PortalConnectionRow
         {...actions}
-        cloudOrigin={cloudOrigin}
         isCurrent={isCurrent}
         kindMeta={kindMeta}
         peerHint={peerHint}
@@ -103,9 +91,7 @@ export function ConnectionRow({ cloudOrigin, isCurrent, kindMeta, peers, ...acti
     )
   }
 
-  const description = cloudOrigin
-    ? cloudCopy.rowTeam(accountTeamName(cloudOrigin.account))
-    : connectionDescription(conn, kindMeta)
+  const description = connectionDescription(conn, kindMeta)
 
   return (
     <ListRow
@@ -115,7 +101,6 @@ export function ConnectionRow({ cloudOrigin, isCurrent, kindMeta, peers, ...acti
         <span className="flex items-center gap-2">
           <Icon className="size-4 shrink-0 text-muted-foreground" />
           <span className="truncate">{conn.label}</span>
-          {cloudOrigin && <CloudMachinePill origin={cloudOrigin} />}
           {isCurrent && <Pill tone="primary">{s.currentPill}</Pill>}
           {isPrimary && <Pill>{s.primaryPill}</Pill>}
           {conn.kind === 'local' && <Pill>{s.managedPill}</Pill>}
@@ -125,19 +110,7 @@ export function ConnectionRow({ cloudOrigin, isCurrent, kindMeta, peers, ...acti
   )
 }
 
-/** The Hermes Cloud machine's own lifecycle (Running, Sleeping, …) beside the reachability badge. */
-function CloudMachinePill({ origin }: { origin: CloudConnectionOrigin }) {
-  const copy = useCloudMachinesCopy()
-
-  return origin.machine.missing ? (
-    <Pill tone="warn">{copy.missing}</Pill>
-  ) : (
-    <Pill tone={STATUS_TONE[machineStatusKind(origin.machine)]}>{machineStatusLabel(origin.machine, copy)}</Pill>
-  )
-}
-
 interface PortalConnectionRowProps extends ConnectionActions {
-  cloudOrigin?: CloudConnectionOrigin
   isCurrent: boolean
   kindMeta: ConnectionKindMeta
   peerHint: null | string
@@ -145,9 +118,8 @@ interface PortalConnectionRowProps extends ConnectionActions {
 
 /** The redesign's row (18563:12574): name, its live status badge and state pills, then where it lives
  *  and how many agents it serves; every action behind Manage. */
-function PortalConnectionRow({ cloudOrigin, isCurrent, kindMeta, peerHint, ...actions }: PortalConnectionRowProps) {
+function PortalConnectionRow({ isCurrent, kindMeta, peerHint, ...actions }: PortalConnectionRowProps) {
   const { t } = useI18n()
-  const cloudCopy = useCloudMachinesCopy()
   const s = t.settings.connections
   const pages = useSettingsPagesCopy()
   const roster = useStore($fleetRoster)
@@ -168,9 +140,7 @@ function PortalConnectionRow({ cloudOrigin, isCurrent, kindMeta, peerHint, ...ac
   useEffect(() => void refreshFleetRoster(), [])
 
   const description = [
-    cloudOrigin
-      ? cloudCopy.rowTeam(accountTeamName(cloudOrigin.account))
-      : connectionAddress(conn) || kindMeta[conn.kind].desc,
+    connectionAddress(conn) || kindMeta[conn.kind].desc,
     agents === null ? null : pages.gateway.agents(agents),
     peerHint
   ]
@@ -190,7 +160,6 @@ function PortalConnectionRow({ cloudOrigin, isCurrent, kindMeta, peerHint, ...ac
             <span className="truncate">{conn.label}</span>
           </span>
           {status && <ConnectionStatusBadge status={status} />}
-          {cloudOrigin && <CloudMachinePill origin={cloudOrigin} />}
           {isCurrent && <Pill tone="primary">{s.currentPill}</Pill>}
           {isPrimary && <Pill>{s.primaryPill}</Pill>}
           {conn.kind === 'local' && <Pill>{s.managedPill}</Pill>}

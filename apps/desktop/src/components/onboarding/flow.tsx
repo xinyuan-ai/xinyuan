@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 
-import { HandoffResult } from '@/components/free-tier/sign-in-dialog'
 import { ModelPickerDialog } from '@/components/model-picker'
 import { Button } from '@/components/ui/button'
 import { ErrorIcon } from '@/components/ui/error-state'
@@ -196,7 +195,7 @@ export function DeviceCode({ code, copied, onCopy }: { code: string; copied: boo
               'flex size-10 items-center justify-center rounded-md border font-mono text-xl font-semibold uppercase transition-colors',
               copied
                 ? 'border-primary/50 text-primary'
-                : 'border-(--stroke-nous) text-foreground group-hover:border-(--ui-stroke-secondary)'
+                : 'border-(--ui-stroke-secondary) text-foreground group-hover:border-(--ui-stroke-secondary)'
             )}
             key={i}
           >
@@ -212,7 +211,7 @@ function CodeBlock({ copied, onCopy, text }: { copied: boolean; onCopy: () => vo
   const { t } = useI18n()
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-md border border-(--stroke-nous) px-3 py-2">
+    <div className="flex items-center justify-between gap-3 rounded-md border border-(--ui-stroke-secondary) px-3 py-2">
       <code className="min-w-0 flex-1 break-all font-mono text-sm">
         <span className="mr-2 select-none text-muted-foreground">$</span>
         <span data-selectable-text="true">{text}</span>
@@ -296,11 +295,6 @@ function ConfirmingModelPanel({
           <span className="font-mono text-[0.625rem] uppercase tracking-[0.2em] text-muted-foreground">
             {t.onboarding.defaultModel}
           </span>
-          {freeTier === true && (
-            <span className="rounded-sm bg-ds-success/15 px-1 py-0.5 text-[0.6rem] font-semibold uppercase tracking-wide text-ds-success">
-              {t.onboarding.freeTier}
-            </span>
-          )}
           {freeTier === false && (
             <span className="rounded-sm bg-primary/15 px-1 py-0.5 text-[0.6rem] font-semibold uppercase tracking-wide text-primary">
               {t.onboarding.pro}
@@ -392,8 +386,9 @@ function ConfirmingModelPanel({
   )
 }
 
-/** Which account the sign-in landed on and what moved: the free-tier result's own lines. */
-function SignedInLines({ leaving, signedIn: { email, handoff } }: { leaving: boolean; signedIn: OnboardingSignedIn }) {
+/** Which account the sign-in landed on. (The free tier's app-handoff lines
+ *  used to render here too; they went away with the free-tier sign-in.) */
+function SignedInLines({ leaving, signedIn: { email } }: { leaving: boolean; signedIn: OnboardingSignedIn }) {
   const { t } = useI18n()
 
   return (
@@ -405,10 +400,9 @@ function SignedInLines({ leaving, signedIn: { email, handoff } }: { leaving: boo
     >
       {email ? (
         <p className="text-sm text-muted-foreground">
-          {t.freeTier.signedInAsLabel} <span className="font-medium text-foreground">{email}</span>
+          {t.onboarding.signedInAsLabel} <span className="font-medium text-foreground">{email}</span>
         </p>
       ) : null}
-      {handoff ? <HandoffResult handoff={handoff} /> : null}
     </div>
   )
 }

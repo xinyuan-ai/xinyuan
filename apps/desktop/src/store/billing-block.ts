@@ -6,9 +6,14 @@ import { openExternalLink } from '@/lib/external-link'
 /**
  * The active inference billing wall, if any. Set from the gateway
  * `message.complete` / `error` event when a turn fails with
- * `FailoverReason.billing` (see `agent/billing_links.py`). One global slot: a
- * credit wall on the active session's provider is the whole app's problem, and
- * the newest block wins. Cleared when a new turn starts or the user dismisses.
+ * `FailoverReason.billing`. One global slot: a credit wall on the active
+ * session's provider is the whole app's problem, and the newest block wins.
+ * Cleared when a new turn starts or the user dismisses.
+ *
+ * There is no in-app billing page anymore (the Nous account/plan/billing
+ * surface was removed in v1.0.0-xinyuan.2): recovery opens the current
+ * provider's own billing page when the turn named one, and otherwise does
+ * nothing but dismiss.
  */
 export interface ActiveBillingBlock {
   block: BillingBlock
@@ -17,13 +22,6 @@ export interface ActiveBillingBlock {
 }
 
 export const $billingBlock = atom<ActiveBillingBlock | null>(null)
-
-/**
- * Navigation intent counter. A toast fired outside React (or any surface
- * without router context) bumps this to ask the shell — which owns
- * `useNavigate` — to open Settings → Billing in-app. See `contrib/wiring.tsx`.
- */
-export const $billingSettingsRequest = atom(0)
 
 export function setBillingBlock(sessionId: string, block: BillingBlock): void {
   $billingBlock.set({ at: Date.now(), block, sessionId })
@@ -45,32 +43,17 @@ export function clearBillingBlock(sessionId?: string): void {
   $billingBlock.set(null)
 }
 
-export function requestBillingSettings(): void {
-  $billingSettingsRequest.set($billingSettingsRequest.get() + 1)
-}
-
 /**
  * The single recovery action for a billing wall, shared by the toast and the
- * in-chat banner so both behave identically: Nous routes to the in-app
- * Settings → Billing surface; a third-party provider deep-links to its own
- * billing page (falling back to the in-app surface only if we have no URL).
+ * in-chat banner so both behave identically: a provider that named its own
+ * billing page deep-links out to it; otherwise there is nothing to open.
  */
 export function runBillingRecovery(block: BillingBlock): void {
-  if (block.is_nous) {
-    requestBillingSettings()
-
-    return
-  }
-
   if (block.billing_url) {
     openExternalLink(block.billing_url)
-
-    return
   }
-
-  requestBillingSettings()
 }
 
-export function billingCtaLabel(block: BillingBlock, copy: { addCredits: string; openBilling: string }): string {
-  return block.is_nous ? copy.openBilling : copy.addCredits
+export function billingCtaLabel(_block: BillingBlock, copy: { addCredits: string }): string {
+  return copy.addCredits
 }

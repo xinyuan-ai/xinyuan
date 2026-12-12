@@ -1,5 +1,5 @@
 """``/usage``'s Nous account views: the portal fetch, the credits and usage-window snapshot (window bars,
-Keep going and billing hints), the off-route section and the ``/billing topup`` balance view.
+Keep going and billing hints), the off-route section and the balance view.
 
 Kept apart from ``agent.account_usage`` (snapshot types and the other providers' fetchers): only Nous
 reads the portal account. Late-imports the facade's snapshot types.
@@ -11,6 +11,7 @@ import logging
 import math
 import time
 from dataclasses import dataclass, replace
+from enum import Enum
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, Optional
 
@@ -20,7 +21,16 @@ if TYPE_CHECKING:
     from typing import TypeGuard
 
     from agent.account_usage import AccountUsageSnapshot, AccountUsageWindow
-    from hermes_cli.nous_billing import BillingLookupFailure
+
+
+class BillingLookupFailure(str, Enum):
+    """Why a read-only billing/account lookup failed.
+
+    Moved here from the deleted ``hermes_cli.nous_billing`` (v1.0.0-xinyuan.2): the
+    Portal fetch is gone, so a failure now only means "could not read the account"."""
+
+    AUTH_REJECTED = "auth_rejected"  # the credential was refused or is missing → sign in again
+    RETRYABLE = "retryable"  # outage, timeout, transport, or a refresh the server asked to retry
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +39,7 @@ _DEPLETED_LINE = "Status: access depleted — top up to restore"
 _WINDOW_TOP_TIER_USED_UP = "Monthly large-model usage is used up."
 _WINDOW_PAUSED_LINE = ("Status: included usage paused. Your subscription payment failed. Update your card to restore it. "
                        "Until then, Hermes uses your credits.")
-_WINDOW_PAUSED_OTHER_LINE = "Status: included usage paused. See Billing in the Portal. Until then, Hermes uses your credits."
+_WINDOW_PAUSED_OTHER_LINE = "Status: included usage paused. Check with your provider. Until then, Hermes uses your credits."
 
 
 def _fmt_usd(d: float) -> str:
@@ -74,8 +84,8 @@ def _window_top_tier_line(reset_at: Optional[datetime], keep_going_on_credits: A
     return f"{_WINDOW_TOP_TIER_USED_UP}{resets}{tail}"
 
 
-_WINDOW_KEEP_GOING_OFF_STATUS = "Keep going on credits: off. Nous sessions wait for the reset."
-_WINDOW_KEEP_GOING_OFF_LINE = "Keep going on credits: off. Hermes waits for the reset (turn on in /billing topup)."
+_WINDOW_KEEP_GOING_OFF_STATUS = "Keep going on credits: off. Sessions wait for the reset."
+_WINDOW_KEEP_GOING_OFF_LINE = "Keep going on credits: off. Hermes waits for the reset (turn on with your provider)."
 _WINDOW_KEEP_GOING_ON_LINE = "Keep going on credits: on. Uses your credits when included usage runs out."
 
 
@@ -83,7 +93,7 @@ def _usage_window_rows(gauges: Any, *, paused_reason: Any, keep_going_on_credits
                        cta: bool = True) -> tuple[list[AccountUsageWindow], list[str]]:
     """One row per server allowance, in the server's order, plus the top-tier, payment-paused and top-up-off
     lines. Empty unless the list has an allowance that stops every model. ``keep_going_on_credits``: the
-    account setting (None: an older server). ``cta=False``: the setting's status without its /billing topup action."""
+    account setting (None: an older server). ``cta=False``: the setting's status without its top-up action."""
     from agent.usage_gauges import SCOPE_TOP_TIER, all_scope, gauge_title, parse_gauges
     parsed = parse_gauges(gauges)
     if not parsed or not all_scope(parsed):
@@ -140,7 +150,7 @@ def build_nous_credits_snapshot(account_info, *, cta: bool = True) -> Optional[A
             if sub is not None and (period_end := getattr(sub, "current_period_end", None)):
                 from agent.billing_usage import format_renews
                 details.append(f"Renews: {format_renews(period_end) or period_end}")
-            return _nous_snapshot(windows, details, ["Top up via /billing topup"] if cta else [], source="portal-account",
+            return _nous_snapshot(windows, details, ["Top up with your provider"] if cta else [], source="portal-account",
                                   plan=getattr(sub, "plan", None) if sub is not None else None, usage_window=True)
         # Gauge needs a positive cap AND a finite remaining <= cap (numeric fields, NOT a server *_usd); used =
         # cap - remaining clamped [0,100] so debt reads 100%. NaN/Inf (json.loads accepts bare NaN → "$nan") and
@@ -168,7 +178,8 @@ def build_nous_credits_snapshot(account_info, *, cta: bool = True) -> Optional[A
                 details.append(f"Renews: {period_end}")
         if getattr(account_info, "paid_service_access", None) is False:
             details.append(_DEPLETED_LINE)
-        tail = [f"Top up: {nous_portal_topup_url(account_info)}", "(or run /billing topup)"] if cta else []
+        _topup_url = nous_portal_topup_url(account_info)
+        tail = [f"Top up: {_topup_url}"] if cta and _topup_url else []
         return _nous_snapshot(windows, details, tail,
                               source="portal-account", plan=getattr(sub, "plan", None) if sub is not None else None)
     except (AttributeError, TypeError):
@@ -382,7 +393,7 @@ def _snapshot_from_credits_state(state) -> Optional[AccountUsageSnapshot]:
 
 @dataclass(frozen=True)
 class CreditsView:
-    """Surface-agnostic ``/billing topup`` balance view: one portal fetch, consumed identically by every money surface.
+    """Surface-agnostic balance view: one portal fetch, consumed identically by every money surface.
     Fail-open: not logged in / portal unreachable → ``logged_in`` False, ``topup_url`` None; ``failure`` is set
     only when the account fetch failed (credential refused vs outage), never on a clean logout."""
 
@@ -395,8 +406,8 @@ class CreditsView:
 
 
 def build_credits_view(*, markdown: bool = False, timeout: float = 10.0) -> CreditsView:
-    """/billing topup view: balance block + identity line + top-up URL. Reuses the /usage fetch + snapshot so numbers
-    match; the balance block drops the trailing top-up/hint lines (/billing topup has its own affordance).
+    """Balance view: balance block + identity line + top-up URL. Reuses the /usage fetch + snapshot so numbers
+    match; the balance block drops the trailing top-up/hint lines (the top-up view has its own affordance).
     Fail-open → ``CreditsView(logged_in=False)``, with ``failure`` set when the portal fetch failed."""
     from agent.account_usage import render_account_usage_lines
     not_logged_in = CreditsView(logged_in=False)
@@ -405,9 +416,8 @@ def build_credits_view(*, markdown: bool = False, timeout: float = 10.0) -> Cred
     try:
         account = _fetch_portal_account(timeout)
     except Exception as exc:
-        logger.debug("credits ▸ /billing topup portal fetch failed (fail-open)", exc_info=True)
-        from hermes_cli.nous_billing import classify_billing_lookup_failure
-        return CreditsView(logged_in=False, failure=classify_billing_lookup_failure(exc))
+        logger.debug("credits ▸ account fetch failed (fail-open)", exc_info=True)
+        return CreditsView(logged_in=False, failure=BillingLookupFailure.RETRYABLE)
     if account is None or not getattr(account, "logged_in", False):
         return not_logged_in
     # A failed lookup keeps logged_in (the token is held) but carries no balance: not a $0 view.

@@ -60,10 +60,6 @@ vi.mock('../../chat/sidebar/use-simplified-agents', () => ({
   useSimplifiedOwner: () => 'local'
 }))
 
-vi.mock('../billing/use-billing-state', () => ({
-  FALLBACK_PORTAL_BILLING_URL: 'https://portal.example/billing',
-  useBillingState: () => ({ data: { data: { portal_url: 'https://portal.example/billing' }, ok: true } })
-}))
 
 beforeEach(() => $shellChoice.set(true))
 afterEach(() => {

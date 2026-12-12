@@ -114,7 +114,7 @@ def busy_message(command: str, compressing: bool = False) -> str:
 
 
 # Prefixes of the TimeoutErrors raised by ``hermes_cli.auth._auth_store_lock`` (profile
-# auth.json) and ``hermes_cli.auth_nous._nous_shared_store_lock`` (cross-profile shared store)
+# auth.json) and ``hermes_cli.auth._nous_shared_store_lock`` (cross-profile shared store)
 # when the advisory lock times out (#124533). Both sit on the assistant-init path
 # (``resolve_nous_access_token`` acquires the shared lock inside the profile lock), and init
 # died on lock contention there — the generic /model /setup hints would send the user

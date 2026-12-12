@@ -1,14 +1,17 @@
-"""The one-time free-tier notice flag: pending once for a guest that carries the trial, then never again."""
+"""The one-time free-tier notice flag after the removal (v1.0.0-xinyuan.2).
+
+No guest can exist anymore, so there is never a notice pending: the flag is
+only ever relevant for a stored guest state, and none can be minted. The
+account-seeded case is unchanged — a signed-in account is never told about
+the free tier.
+"""
 
 import base64
 import json
 import time
 
-import pytest
-
 from hermes_cli import anon_auth
 from hermes_cli.auth import _auth_store_lock, _load_auth_store, _save_auth_store
-from tests.hermes_cli.anon_portal import as_local_desktop_backend, claimed_trial, install_portal
 
 
 def _jwt(**claims) -> str:
@@ -19,29 +22,16 @@ def _jwt(**claims) -> str:
     return f"{seg({'alg': 'RS256'})}.{seg(payload)}.sig"
 
 
-@pytest.fixture
-def portal(monkeypatch, tmp_path):
-    return install_portal(monkeypatch, tmp_path)
+def test_no_guest_means_no_notice_pending(tmp_path, monkeypatch):
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    assert anon_auth.ensure_portal_identity(explicit=True) is None
+    assert anon_auth.has_guest() is False
+    assert anon_auth.guest_notice_pending() is False
+    assert anon_auth.mark_guest_notice_shown() is False
 
 
-def test_a_claimed_trial_has_the_notice_pending_once_and_the_flag_persists(portal, monkeypatch):
-    claimed_trial(monkeypatch)
-    assert anon_auth.guest_notice_pending()
-
-    assert anon_auth.mark_guest_notice_shown() is True
-
-    assert _load_auth_store()["providers"]["nous"][anon_auth.GUEST_NOTICE_FLAG] is True
-    assert not anon_auth.guest_notice_pending()
-
-
-def test_a_connector_only_guest_has_no_notice_pending(portal, monkeypatch):
-    as_local_desktop_backend(monkeypatch)
-    anon_auth.ensure_portal_identity(explicit=True)
-
-    assert anon_auth.has_guest() and not anon_auth.guest_notice_pending()
-
-
-def test_signed_in_account_is_never_told_about_the_free_tier(portal):
+def test_signed_in_account_is_never_told_about_the_free_tier(tmp_path, monkeypatch):
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     with _auth_store_lock():
         store = _load_auth_store()
         store.setdefault("providers", {})["nous"] = {

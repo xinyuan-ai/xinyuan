@@ -466,7 +466,6 @@ export const zhHantRedesign: RedesignOverlay = {
       linked: (platform: string) => `${platform} 帳號已連結。傳訊息給機器人就能和智慧體對話。`,
       managedNote: (platform: string) =>
         `此執行個體的訊息由 Team Gateway 承載，因此 Xinyuan 每次啟動都會關閉 ${platform} 的直接連線。若要與中繼同時使用，請在 Xinyuan 環境中設定 GATEWAY_RELAY_ALLOW_DIRECT_PLATFORMS=true（直接連線會使執行個體無法縮減到零，並可能重複傳遞訊息）。`,
-      managedIntro: '此智慧體的帳號在 Nous Portal 中連結。'
     },
     telegramQr: {
       savedRestarting: 'Telegram 已儲存；Xinyuan 正在重新啟動…',
@@ -797,13 +796,6 @@ export const zhHantRedesign: RedesignOverlay = {
           title: '對話已在別處開啟',
           body: '此對話已在另一個 Xinyuan 視窗或終端機中開啟。請在這裡開始新的對話，或先在那裡關閉它。'
         },
-        free_tier_disabled: {
-          title: '登入以繼續對話',
-          body: '使用 Nous 帳戶登入即可繼續對話，完全免費。'
-        },
-        free_tier_refused: {
-          title: '登入以繼續對話'
-        }
       },
       loadingSession: '正在載入對話',
       loadingResponse: '智慧體正在載入回覆',

@@ -69,7 +69,7 @@ test.each([
   expect(screen.queryByText(/Error invoking remote method|"detail"/)).toBeNull()
 })
 
-test('a Portal-managed agent is sent to the Portal: no code is minted and nothing can be unlinked here', async () => {
+test('a Portal-managed agent lists its accounts with no local link or unlink action', async () => {
   // A gateway-minted code on a managed agent carries no owner, so its redeem binds nothing.
   getRelayLinks.mockImplementation(async () => ({
     managed_by: 'portal',
@@ -78,8 +78,8 @@ test('a Portal-managed agent is sent to the Portal: no code is minted and nothin
   }))
   render(<RelayLinkSetup platform={telegram} />)
 
-  expect(await screen.findByRole('button', { name: /Link accounts in Nous Portal/ })).toBeTruthy()
-  expect(screen.getByText('Ada')).toBeTruthy()
+  expect(await screen.findByText('Ada')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /Link accounts in Nous Portal/ })).toBeNull()
   expect(screen.queryByRole('button', { name: /Link (another )?Telegram|Unlink/ })).toBeNull()
 })
 

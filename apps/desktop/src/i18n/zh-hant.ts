@@ -162,7 +162,6 @@ export const zhHantOverrides = {
   promptNotices: zhHantBoot.promptNotices,
   keepAwakeOffer: zhHantBoot.keepAwakeOffer,
   billingBlock: zhHantCommon.billingBlock,
-  freePlanLimit: zhHantCommon.freePlanLimit,
   sendDiagnostics: zhHantDiagnostics.sendDiagnostics,
   titlebar: zhHantChrome.titlebar,
   language: zhHantSettings.language,
@@ -240,14 +239,6 @@ export const zhHantOverrides = {
     behavior: '你的智能體如何與你交流，以及在對話中顯示什麼。',
     projectsDiscovery: '你的智能體在這台電腦上的工作位置，以及 Xinyuan 檢查哪些資料夾來尋找專案。'
   },
-  freeTier: {
-    offer: {
-      heading: '繼續使用 Xinyuan',
-      body: '你正在使用免費額度。繼續使用 Xinyuan 的話，你會開始遇到限制。登入免費的 Nous 帳戶，即可獲得更多額度。',
-      signIn: '登入',
-      notNow: '暫不'
-    }
-  }
 } satisfies TranslationOverrides
 
 export const zhHant = defineLocale(zhHantOverrides)

@@ -9,7 +9,6 @@ export interface NoticeTranslations {
 
   butterbar: {
     goTo: (index: number, total: number) => string
-    legal: { before: string; terms: string; between: string; privacy: string; after: string }
   }
 
   promptNotices: {
@@ -34,8 +33,6 @@ export interface NoticeTranslations {
 
   /** Once per computer, after a timed sleep interrupted a turn with keep-awake off. */
   keepAwakeOffer: { title: string; message: string; action: string }
-  /** The sign-in offer after apps connect on the free tier without the welcome trial. */
-  connectorOffer: { heading: string; body: string }
 }
 
 export interface SessionCommandNotices {

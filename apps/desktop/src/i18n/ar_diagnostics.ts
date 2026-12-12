@@ -19,7 +19,6 @@ export const arDiagnostics = {
     handoffLead: 'تابع النقاش في:',
     links: {
       github: 'GitHub Issues',
-      portal: 'دعم بوابة Nous',
       discord: 'Discord'
     }
   },

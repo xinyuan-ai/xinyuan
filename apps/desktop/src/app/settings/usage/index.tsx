@@ -13,8 +13,6 @@ import { usePortalShell } from '@/store/shell-variant'
 import { type SimplifiedAgent, useSimplifiedAgents, useSimplifiedOwner } from '../../chat/sidebar/use-simplified-agents'
 import { UsagePanel } from '../../command-center'
 import type { UsagePeriod } from '../../command-center/header'
-import { openExternal } from '../billing/open-external'
-import { FALLBACK_PORTAL_BILLING_URL, useBillingState } from '../billing/use-billing-state'
 import { SettingsContent } from '../primitives'
 import { SettingsCard, SettingsOverview, SettingsPageDescription } from '../settings-card'
 
@@ -112,8 +110,8 @@ function useAgentUsage(
 }
 
 /** Settings ▸ Usage (the Command Center Usage panel, redesigned): the same totals, daily chart,
- *  models and skills, with the period and an agent filter above them and the Portal billing door
- *  below. Classic keeps the Command Center panel untouched. */
+ *  models and skills, with the period and an agent filter above them.
+ *  Classic keeps the Command Center panel untouched. */
 export function UsageSettings() {
   const { t } = useI18n()
   const portal = usePortalShell()
@@ -123,10 +121,6 @@ export function UsageSettings() {
   const { agents } = useSimplifiedAgents(EMPTY_SESSIONS)
   const [period, setPeriod] = useState<UsagePeriod>(30)
   const [agentId, setAgentId] = useState(ALL_AGENTS)
-  const billing = useBillingState(portal)
-  const billingData = billing.data?.ok ? billing.data.data : undefined
-  const billingUrl = billingData?.portal_url ?? FALLBACK_PORTAL_BILLING_URL
-
   const machineAgents = useMemo(
     () => agents.filter(agent => agent.connectionId === (owner ?? activeConnectionId)),
     [activeConnectionId, agents, owner]
@@ -169,16 +163,6 @@ export function UsageSettings() {
           </div>
           <div className="global-settings-card-body usage-settings-panel">
             <UsagePanel error={error} loading={loading} onRefresh={refresh} period={period} usage={usage} />
-            <Button
-              className="mt-3 text-(--portal-text-brand)"
-              onClick={() => openExternal(billingUrl)}
-              size="xs"
-              type="button"
-              variant="text"
-            >
-              {cc.portalBilling}
-              <ExternalLink className="size-3.5" />
-            </Button>
           </div>
         </SettingsCard>
       </SettingsOverview>

@@ -127,7 +127,7 @@ describe('ConfirmingModelPanel model pick', () => {
 })
 
 describe('ConfirmingModelPanel sign-in result', () => {
-  it('names the account and what moved before Begin', async () => {
+  it('names the account before Begin', async () => {
     $desktopOnboarding.set({
       ...confirmingModelState(),
       flow: {
@@ -143,7 +143,9 @@ describe('ConfirmingModelPanel sign-in result', () => {
     render(<Harness />)
 
     expect(screen.getByText('someone@example.com')).toBeTruthy()
-    expect(screen.getByText('Your apps moved.')).toBeTruthy()
+    // The free tier's app-handoff lines are gone with the free-tier
+    // sign-in: a handoff payload renders nothing now.
+    expect(screen.queryByText('Your apps moved.')).toBeNull()
   })
 })
 
